@@ -1526,7 +1526,955 @@
     renderIrrigation();
   });
 
+  // =========================================================================
+  // VERSION 2 — ALTERNATIVE A2: MULTI-ROOM CONTROL MATRIX (6 ROOMS)
+  // =========================================================================
+
+  const matrixState = {
+    activeAlt: 'alt1', // 'alt1' | 'alt2'
+    drafts: Object.fromEntries(rooms.map((r) => [r.id, r.measuredC])),
+    reviewOpen: false,
+    batchRunning: false,
+    batchTimer: null,
+    rowProgress: {}, // roomId -> { pct, stage }
+    lastBatchUndo: null, // [{ roomId, previousC }]
+  };
+
+  const mEl = {
+    btnAlt1: document.getElementById('btn-temp-alt1'),
+    btnAlt2: document.getElementById('btn-temp-alt2'),
+    viewAlt1: document.getElementById('temp-view-alt1'),
+    viewAlt2: document.getElementById('temp-view-alt2'),
+    altDesc: document.getElementById('temp-alt-desc'),
+
+    outQuality: document.getElementById('m-out-quality'),
+    outTempC: document.getElementById('m-out-temp-c'),
+    outTempK: document.getElementById('m-out-temp-k'),
+    outMeta: document.getElementById('m-out-meta'),
+
+    totalCurW: document.getElementById('m-total-cur-w'),
+    activeSensors: document.getElementById('m-active-sensors'),
+    totalNewW: document.getElementById('m-total-new-w'),
+    totalDeltaBadge: document.getElementById('m-total-delta-badge'),
+    totalAutonomy: document.getElementById('m-total-autonomy'),
+
+    presetEco: document.getElementById('m-preset-eco'),
+    presetComfort: document.getElementById('m-preset-comfort'),
+    tbody: document.getElementById('matrix-tbody'),
+
+    dockStatus: document.getElementById('m-dock-status'),
+    btnUndo: document.getElementById('m-btn-undo'),
+    btnReset: document.getElementById('m-btn-reset'),
+    btnReview: document.getElementById('m-btn-review'),
+
+    inlineConfirm: document.getElementById('m-inline-confirm'),
+    confirmTotalNote: document.getElementById('m-confirm-total-note'),
+    confirmList: document.getElementById('m-confirm-list'),
+    btnCancelConfirm: document.getElementById('m-btn-cancel-confirm'),
+    btnSendBatch: document.getElementById('m-btn-send-batch'),
+  };
+
+  function isRoomSensorLostInMatrix(room) {
+    return state.sensorLost && room.id === state.selectedRoomId;
+  }
+
+  function getMatrixPendingChanges() {
+    return rooms.filter((r) => !isRoomSensorLostInMatrix(r) && Math.abs(matrixState.drafts[r.id] - r.measuredC) >= 0.05);
+  }
+
+  function getMatrixInvalidRooms() {
+    return rooms.filter((r) => !isRoomSensorLostInMatrix(r) && !isTempValidForRoom(r, matrixState.drafts[r.id]));
+  }
+
+  function renderMatrixAlert() {
+    const lostRoom = rooms.find((r) => isRoomSensorLostInMatrix(r));
+    const invalidRooms = getMatrixInvalidRooms();
+
+    el.alertRecoveryBtn.hidden = true;
+    el.alertRecoveryBtn.onclick = null;
+
+    if (invalidRooms.length > 0) {
+      const first = invalidRooms[0];
+      const badVal = matrixState.drafts[first.id];
+      el.alertBanner.className = 'alert-banner';
+      el.alertIcon.textContent = '!';
+      el.alertSeverity.textContent = 'ΕΚΤΟΣ ΟΡΙΩΝ (ΠΙΝΑΚΑΣ)';
+      el.alertTitle.textContent = `Μη αποδεκτή τιμή στον χώρο «${first.name}» (${badVal.toFixed(1)} °C / ${toKelvin(badVal).toFixed(2)} K)`;
+      el.alertCause.textContent = `Αιτία: Η τιμή υπερβαίνει το ασφαλές εύρος (${first.safeMin.toFixed(1)}–${first.safeMax.toFixed(1)} °C). Συνολικά ${invalidRooms.length} ${invalidRooms.length === 1 ? 'γραμμή έχει' : 'γραμμές έχουν'} σφάλμα.`;
+      el.alertImpact.textContent = 'Επίπτωση: Η μαζική αποστολή εντολών έχει μπλοκαριστεί για προστασία των χώρων.';
+      el.alertAction.textContent = 'Προτεινόμενη ενέργεια: Διορθώστε τις επισημασμένες γραμμές ή πατήστε αυτόματη διόρθωση.';
+      el.alertRecoveryBtn.hidden = false;
+      el.alertRecoveryBtn.textContent = 'Διόρθωση σε ασφαλή όρια';
+      el.alertRecoveryBtn.onclick = () => {
+        invalidRooms.forEach((r) => {
+          matrixState.drafts[r.id] = Math.max(r.safeMin, Math.min(r.safeMax, r.measuredC));
+        });
+        renderMatrix();
+      };
+      return;
+    }
+
+    if (lostRoom) {
+      el.alertBanner.className = 'alert-banner';
+      el.alertIcon.textContent = '✕';
+      el.alertSeverity.textContent = 'ΚΡΙΣΙΜΟ ΣΦΑΛΜΑ';
+      el.alertTitle.textContent = `Απώλεια αισθητήρα στον χώρο «${lostRoom.name}» (${lostRoom.sensorId})`;
+      el.alertCause.textContent = 'Αιτία: Δεν λαμβάνεται σήμα θερμοκρασίας. Η γραμμή κλειδώθηκε στον πίνακα, ενώ οι υπόλοιποι 5 χώροι παραμένουν ελεγχόμενοι.';
+      el.alertImpact.textContent = 'Επίπτωση: Ο συγκεκριμένος χώρος εξαιρείται από το συνολικό ενεργειακό ισοζύγιο και τις εντολές.';
+      el.alertAction.textContent = 'Προτεινόμενη ενέργεια: Επανασυνδέστε τον αισθητήρα πριν από αλλαγή στον συγκεκριμένο χώρο.';
+      el.alertRecoveryBtn.hidden = false;
+      el.alertRecoveryBtn.textContent = 'Επανασύνδεση αισθητήρα';
+      el.alertRecoveryBtn.onclick = () => {
+        state.sensorLost = false;
+        el.simSensorLoss.checked = false;
+        renderAll();
+        renderMatrix();
+      };
+      return;
+    }
+
+    if (externalSensor.stale) {
+      el.alertBanner.className = 'alert-banner is-warning';
+      el.alertIcon.textContent = '▲';
+      el.alertSeverity.textContent = 'ΠΡΟΕΙΔΟΠΟΙΗΣΗ';
+      el.alertTitle.textContent = 'Παρωχημένη μέτρηση εξωτερικής θερμοκρασίας (EXT-MET-A1)';
+      el.alertCause.textContent = 'Αιτία: Η τελευταία εξωτερική μέτρηση ελήφθη πριν από 45 λεπτά.';
+      el.alertImpact.textContent = 'Επίπτωση: Οι υπολογισμοί ΣQ̇ και των 6 χώρων ενδέχεται να αποκλίνουν.';
+      el.alertAction.textContent = 'Προτεινόμενη ενέργεια: Επαληθεύστε την εξωτερική πηγή πριν από τη μαζική εφαρμογή.';
+      el.alertRecoveryBtn.hidden = false;
+      el.alertRecoveryBtn.textContent = 'Επαλήθευση πηγής';
+      el.alertRecoveryBtn.onclick = () => {
+        externalSensor.stale = false;
+        el.simStaleOut.checked = false;
+        renderAll();
+        renderMatrix();
+      };
+      return;
+    }
+
+    if (state.infoNotice) {
+      el.alertBanner.className = 'alert-banner is-info';
+      el.alertIcon.textContent = 'i';
+      el.alertSeverity.textContent = 'ΕΝΗΜΕΡΩΣΗ';
+      el.alertTitle.textContent = state.infoNotice.title;
+      el.alertCause.textContent = state.infoNotice.body;
+      el.alertImpact.textContent = '';
+      el.alertAction.textContent = '';
+      el.alertRecoveryBtn.hidden = false;
+      el.alertRecoveryBtn.textContent = 'Κλείσιμο';
+      el.alertRecoveryBtn.onclick = () => {
+        state.infoNotice = null;
+        renderMatrix();
+      };
+      return;
+    }
+
+    el.alertBanner.className = 'alert-banner is-hidden';
+  }
+
+  function renderMatrix() {
+    // External KPI
+    mEl.outTempC.textContent = `${externalSensor.tempC.toFixed(1)} °C`;
+    mEl.outTempK.textContent = `${toKelvin(externalSensor.tempC).toFixed(2)} K`;
+    if (externalSensor.stale) {
+      mEl.outQuality.className = 'quality-badge quality-warn';
+      mEl.outQuality.textContent = '▲ Παρωχημένη';
+      mEl.outMeta.textContent = 'Sol 142 · 13:35 (45′ πριν) · Επαληθεύστε πηγή';
+    } else {
+      mEl.outQuality.className = 'quality-badge quality-ok';
+      mEl.outQuality.textContent = '● Αξιόπιστη';
+      mEl.outMeta.textContent = `${externalSensor.timestamp} · ${externalSensor.trend}`;
+    }
+
+    // Aggregate Power KPIs
+    let totalCur = 0;
+    let totalNew = 0;
+    let healthyCount = 0;
+    rooms.forEach((r) => {
+      if (isRoomSensorLostInMatrix(r)) return;
+      healthyCount += 1;
+      totalCur += calcHeatLossW(r, r.measuredC);
+      totalNew += calcHeatLossW(r, matrixState.drafts[r.id]);
+    });
+
+    const totalDelta = totalNew - totalCur;
+    const totalPct = totalCur > 0 ? (totalDelta / totalCur) * 100 : 0;
+
+    mEl.totalCurW.textContent = formatWatts(totalCur);
+    mEl.activeSensors.textContent = `${healthyCount}/${rooms.length} ενεργοί`;
+    mEl.totalNewW.textContent = formatWatts(totalNew);
+
+    if (Math.abs(totalDelta) < 1) {
+      mEl.totalDeltaBadge.textContent = '0 W (0.0%)';
+      mEl.totalDeltaBadge.className = 'delta-badge neutral';
+      mEl.totalAutonomy.textContent = 'Καμία μεταβολή στην αυτονομία αποικίας';
+    } else if (totalDelta > 0) {
+      mEl.totalDeltaBadge.textContent = `+${formatWatts(totalDelta)} (+${totalPct.toFixed(1)}%)`;
+      mEl.totalDeltaBadge.className = 'delta-badge increase';
+      const oldH = BASE_BATTERY_WH / BASE_COLONY_LOAD_W;
+      const newH = BASE_BATTERY_WH / (BASE_COLONY_LOAD_W + totalDelta);
+      mEl.totalAutonomy.textContent = `Αυξημένο φορτίο · ~${Math.round((oldH - newH) * 60)}′ λιγότερη εφεδρική αυτονομία`;
+    } else {
+      mEl.totalDeltaBadge.textContent = `−${formatWatts(Math.abs(totalDelta))} (${totalPct.toFixed(1)}%)`;
+      mEl.totalDeltaBadge.className = 'delta-badge decrease';
+      const oldH = BASE_BATTERY_WH / BASE_COLONY_LOAD_W;
+      const newH = BASE_BATTERY_WH / Math.max(1000, BASE_COLONY_LOAD_W + totalDelta);
+      mEl.totalAutonomy.textContent = `Εξοικονόμηση · ~${Math.round((newH - oldH) * 60)}′ επιπλέον εφεδρική αυτονομία`;
+    }
+
+    // Table Rows
+    mEl.tbody.innerHTML = '';
+    rooms.forEach((r) => {
+      const lost = isRoomSensorLostInMatrix(r);
+      const draft = matrixState.drafts[r.id];
+      const valid = isTempValidForRoom(r, draft);
+      const modified = !lost && Math.abs(draft - r.measuredC) >= 0.05;
+      const prog = matrixState.rowProgress[r.id];
+
+      const tr = document.createElement('tr');
+      tr.className = `matrix-row${lost ? ' is-lost' : !valid ? ' is-invalid' : modified ? ' is-modified' : ''}`;
+
+      const qCur = lost ? 0 : calcHeatLossW(r, r.measuredC);
+      const qNew = lost ? 0 : calcHeatLossW(r, draft);
+      const dQ = qNew - qCur;
+      const dQText = lost
+        ? '—'
+        : Math.abs(dQ) < 1
+          ? '0 W'
+          : dQ > 0
+            ? `+${formatWatts(dQ)}`
+            : `−${formatWatts(Math.abs(dQ))}`;
+      const dQClass = Math.abs(dQ) < 1 ? 'neutral' : dQ > 0 ? 'increase' : 'decrease';
+
+      let statusHtml = '<span class="quality-badge quality-ok">● Σταθερή</span>';
+      if (lost) {
+        statusHtml = '<span class="quality-badge quality-danger">✕ Απώλεια</span>';
+      } else if (prog) {
+        statusHtml = `
+          <span class="quality-badge ${prog.pct >= 100 ? 'quality-ok' : 'quality-warn'}">${prog.stage} (${prog.pct}%)</span>
+          <div class="m-mini-progress"><div class="m-mini-fill" style="width:${prog.pct}%"></div></div>
+        `;
+      } else if (!valid) {
+        statusHtml = '<span class="quality-badge quality-danger">! Εκτός ορίων</span>';
+      } else if (modified) {
+        const diff = draft - r.measuredC;
+        statusHtml = `<span class="quality-badge quality-warn">● Εκκρεμής (${diff > 0 ? '+' : ''}${diff.toFixed(1)} °C)</span>`;
+      }
+
+      const ecoTemp = roundHalf(r.safeMin + 1.0);
+      const comfortTemp = roundHalf((r.safeMin + r.safeMax) / 2);
+
+      tr.innerHTML = `
+        <td>
+          <div class="m-room-cell">
+            <div class="m-room-title">
+              <span class="status-dot ${lost || !valid ? 'is-danger' : modified ? 'is-warn' : ''}" aria-hidden="true"></span>
+              <span>${r.name}</span>
+            </div>
+            <span class="m-room-sub">${r.code} · ${r.sensorId} · A=${r.areaM2} m²</span>
+          </div>
+        </td>
+        <td>
+          <div class="m-temp-stack">
+            <strong>${lost ? '— °C' : `${r.measuredC.toFixed(1)} °C`}</strong>
+            <span>${lost ? '— K' : `${toKelvin(r.measuredC).toFixed(2)} K`}</span>
+            <small>${lost ? 'Μη διαθέσιμη' : r.trend}</small>
+          </div>
+        </td>
+        <td>
+          <div class="m-temp-stack">
+            <strong>${r.safeMin.toFixed(1)}–${r.safeMax.toFixed(1)} °C</strong>
+            <small>${toKelvin(r.safeMin).toFixed(0)}–${toKelvin(r.safeMax).toFixed(0)} K</small>
+          </div>
+        </td>
+        <td>
+          <div class="m-inline-ctrl">
+            <div class="m-stepper">
+              <button type="button" class="m-step-btn" data-act="dec" aria-label="Μείωση ${r.name}" ${lost || matrixState.batchRunning ? 'disabled' : ''}>−</button>
+              <input type="number" class="m-num-input${!lost && !valid ? ' is-invalid' : ''}" step="0.5" min="-10" max="50" value="${draft.toFixed(1)}" aria-label="Επιθυμητή θερμοκρασία ${r.name}" ${lost || matrixState.batchRunning ? 'disabled' : ''} />
+              <button type="button" class="m-step-btn" data-act="inc" aria-label="Αύξηση ${r.name}" ${lost || matrixState.batchRunning ? 'disabled' : ''}>+</button>
+            </div>
+            <div class="m-inline-sub">
+              <span>${lost ? 'Κλειδωμένο' : `${toKelvin(draft).toFixed(2)} K`}</span>
+              <button type="button" class="m-micro-btn" data-act="eco" title="Οικονομία (${ecoTemp.toFixed(1)} °C)" ${lost || matrixState.batchRunning ? 'disabled' : ''}>Οικ.</button>
+              <button type="button" class="m-micro-btn" data-act="comfort" title="Άνεση (${comfortTemp.toFixed(1)} °C)" ${lost || matrixState.batchRunning ? 'disabled' : ''}>Άνεση</button>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="m-power-stack">
+            <span class="m-power-line">${lost ? '— W' : `${formatWatts(qCur)} → ${formatWatts(qNew)}`}</span>
+            <span class="delta-badge ${dQClass}" style="align-self:flex-start">${dQText}</span>
+          </div>
+        </td>
+        <td>
+          <div class="m-row-status">${statusHtml}</div>
+        </td>
+      `;
+
+      const inputEl = tr.querySelector('.m-num-input');
+      const applyDraft = (nextVal) => {
+        matrixState.drafts[r.id] = nextVal;
+        matrixState.reviewOpen = false;
+        delete matrixState.rowProgress[r.id];
+        state.infoNotice = null;
+        if (r.id === state.selectedRoomId) state.draftTempC = nextVal;
+        renderMatrix();
+      };
+
+      tr.querySelector('[data-act="dec"]').addEventListener('click', () => applyDraft(Math.max(-10, roundHalf(draft - 0.5))));
+      tr.querySelector('[data-act="inc"]').addEventListener('click', () => applyDraft(Math.min(50, roundHalf(draft + 0.5))));
+      tr.querySelector('[data-act="eco"]').addEventListener('click', () => applyDraft(ecoTemp));
+      tr.querySelector('[data-act="comfort"]').addEventListener('click', () => applyDraft(comfortTemp));
+      inputEl.addEventListener('change', () => {
+        const val = parseFloat(inputEl.value);
+        if (Number.isFinite(val)) applyDraft(val);
+      });
+
+      mEl.tbody.appendChild(tr);
+    });
+
+    // Inline Action Dock & Review Drawer
+    const pending = getMatrixPendingChanges();
+    const invalid = getMatrixInvalidRooms();
+
+    if (matrixState.batchRunning) {
+      mEl.dockStatus.textContent = 'Εκτέλεση μαζικής εντολής θέρμανσης σε εξέλιξη...';
+    } else if (invalid.length > 0) {
+      mEl.dockStatus.textContent = `${invalid.length} ${invalid.length === 1 ? 'χώρος έχει' : 'χώροι έχουν'} τιμή εκτός ασφαλών ορίων — απαιτείται διόρθωση.`;
+    } else if (pending.length === 0) {
+      mEl.dockStatus.textContent = 'Καμία εκκρεμής αλλαγή στους χώρους. Ρυθμίστε μία ή περισσότερες γραμμές στον πίνακα.';
+    } else {
+      const sign = totalDelta >= 0 ? '+' : '−';
+      mEl.dockStatus.textContent = `${pending.length} ${pending.length === 1 ? 'χώρος με' : 'χώροι με'} εκκρεμείς αλλαγές · Συνολική μεταβολή: ${sign}${formatWatts(Math.abs(totalDelta))}`;
+    }
+
+    mEl.btnReset.disabled = (pending.length === 0 && invalid.length === 0) || matrixState.batchRunning;
+    mEl.btnReview.disabled = pending.length === 0 || invalid.length > 0 || matrixState.batchRunning;
+    mEl.btnUndo.hidden = !matrixState.lastBatchUndo || matrixState.batchRunning;
+
+    if (matrixState.reviewOpen && pending.length > 0 && invalid.length === 0 && !matrixState.batchRunning) {
+      mEl.inlineConfirm.classList.remove('is-hidden');
+      const sign = totalDelta >= 0 ? '+' : '−';
+      mEl.confirmTotalNote.textContent = `Νέα συνολική ισχύς: ${formatWatts(totalNew)} (${sign}${formatWatts(Math.abs(totalDelta))})`;
+      mEl.confirmList.innerHTML = pending
+        .map((r) => {
+          const next = matrixState.drafts[r.id];
+          const dq = calcHeatLossW(r, next) - calcHeatLossW(r, r.measuredC);
+          const s = dq >= 0 ? '+' : '−';
+          return `<li><strong>${r.name} (${r.code}):</strong> ${r.measuredC.toFixed(1)} °C → ${next.toFixed(1)} °C (${toKelvin(next).toFixed(2)} K) · ΔQ̇: ${s}${formatWatts(Math.abs(dq))}</li>`;
+        })
+        .join('');
+    } else {
+      mEl.inlineConfirm.classList.add('is-hidden');
+    }
+
+    if (matrixState.activeAlt === 'alt2') {
+      renderMatrixAlert();
+    }
+  }
+
+  function runMatrixBatch(changes) {
+    if (matrixState.batchTimer) clearInterval(matrixState.batchTimer);
+    matrixState.batchRunning = true;
+    matrixState.reviewOpen = false;
+    state.infoNotice = null;
+    matrixState.lastBatchUndo = changes.map((c) => ({ roomId: c.room.id, previousC: c.startC }));
+
+    changes.forEach((c) => {
+      matrixState.rowProgress[c.room.id] = { pct: 12, stage: 'Αποδοχή' };
+    });
+    renderMatrix();
+
+    let pct = 12;
+    matrixState.batchTimer = setInterval(() => {
+      pct += 14;
+      if (pct < 100) {
+        changes.forEach((c) => {
+          const interp = c.startC + ((c.targetC - c.startC) * pct) / 100;
+          c.room.measuredC = Math.round(interp * 10) / 10;
+          c.room.trend = c.targetC > c.startC ? '↗ Θέρμανση' : '↘ Ψύξη';
+          matrixState.rowProgress[c.room.id] = { pct, stage: 'Πρόοδος' };
+        });
+        renderMatrix();
+      } else {
+        clearInterval(matrixState.batchTimer);
+        matrixState.batchTimer = null;
+        matrixState.batchRunning = false;
+        changes.forEach((c) => {
+          c.room.measuredC = c.targetC;
+          c.room.targetC = c.targetC;
+          c.room.trend = '→ Σταθερή';
+          c.room.timestamp = 'Sol 142 · 14:25';
+          matrixState.drafts[c.room.id] = c.targetC;
+          matrixState.rowProgress[c.room.id] = { pct: 100, stage: 'Ολοκληρώθηκε' };
+          if (c.room.id === state.selectedRoomId) state.draftTempC = c.targetC;
+        });
+        state.infoNotice = {
+          title: `Ολοκληρώθηκαν ${changes.length} ${changes.length === 1 ? 'εντολή' : 'εντολές'} θερμοκρασίας`,
+          body: 'Όλοι οι τροποποιημένοι χώροι σταθεροποιήθηκαν στις νέες επιθυμητές τιμές. Μπορείτε να πατήσετε «Αναίρεση τελευταίας δέσμης» αν χρειαστεί.',
+        };
+        renderAll();
+        renderMatrix();
+      }
+    }, 300);
+  }
+
+  function switchTempAlt(alt) {
+    matrixState.activeAlt = alt;
+    const isAlt1 = alt === 'alt1';
+
+    mEl.btnAlt1.classList.toggle('is-active', isAlt1);
+    mEl.btnAlt1.setAttribute('aria-selected', String(isAlt1));
+    mEl.btnAlt2.classList.toggle('is-active', !isAlt1);
+    mEl.btnAlt2.setAttribute('aria-selected', String(!isAlt1));
+
+    mEl.viewAlt1.classList.toggle('is-hidden', !isAlt1);
+    mEl.viewAlt2.classList.toggle('is-hidden', isAlt1);
+
+    mEl.altDesc.textContent = isAlt1
+      ? 'Άμεσος χειρισμός ενός χώρου με κυκλικό slider & διάλογο επιβεβαίωσης (v1).'
+      : 'Συγκεντρωτικός πίνακας και των 6 χώρων με inline ρύθμιση, συνολικό ΣQ̇ & ενσωματωμένη επιβεβαίωση (v2).';
+
+    if (isAlt1) {
+      const sel = getSelectedRoom();
+      state.draftTempC = matrixState.drafts[sel.id];
+      renderAll();
+    } else {
+      rooms.forEach((r) => {
+        if (r.id === state.selectedRoomId) matrixState.drafts[r.id] = state.draftTempC;
+      });
+      renderMatrix();
+    }
+  }
+
+  mEl.btnAlt1.addEventListener('click', () => switchTempAlt('alt1'));
+  mEl.btnAlt2.addEventListener('click', () => switchTempAlt('alt2'));
+
+  mEl.presetEco.addEventListener('click', () => {
+    if (matrixState.batchRunning) return;
+    rooms.forEach((r) => {
+      if (!isRoomSensorLostInMatrix(r)) {
+        matrixState.drafts[r.id] = roundHalf(r.safeMin + 1.0);
+        delete matrixState.rowProgress[r.id];
+      }
+    });
+    matrixState.reviewOpen = false;
+    state.infoNotice = null;
+    renderMatrix();
+  });
+
+  mEl.presetComfort.addEventListener('click', () => {
+    if (matrixState.batchRunning) return;
+    rooms.forEach((r) => {
+      if (!isRoomSensorLostInMatrix(r)) {
+        matrixState.drafts[r.id] = roundHalf((r.safeMin + r.safeMax) / 2);
+        delete matrixState.rowProgress[r.id];
+      }
+    });
+    matrixState.reviewOpen = false;
+    state.infoNotice = null;
+    renderMatrix();
+  });
+
+  mEl.btnReset.addEventListener('click', () => {
+    if (matrixState.batchRunning) return;
+    rooms.forEach((r) => {
+      matrixState.drafts[r.id] = r.measuredC;
+      delete matrixState.rowProgress[r.id];
+    });
+    matrixState.reviewOpen = false;
+    state.infoNotice = null;
+    renderMatrix();
+  });
+
+  mEl.btnReview.addEventListener('click', () => {
+    matrixState.reviewOpen = !matrixState.reviewOpen;
+    renderMatrix();
+  });
+
+  mEl.btnCancelConfirm.addEventListener('click', () => {
+    matrixState.reviewOpen = false;
+    state.infoNotice = {
+      title: 'Η μαζική αλλαγή θερμοκρασίας ακυρώθηκε',
+      body: 'Δεν εστάλη καμία εντολή. Οι εκκρεμείς τιμές παραμένουν στον πίνακα για τροποποίηση ή επαναφορά.',
+    };
+    renderMatrix();
+  });
+
+  mEl.btnSendBatch.addEventListener('click', () => {
+    const pending = getMatrixPendingChanges();
+    if (pending.length === 0 || getMatrixInvalidRooms().length > 0) return;
+    const changes = pending.map((room) => ({
+      room,
+      startC: room.measuredC,
+      targetC: matrixState.drafts[room.id],
+    }));
+    runMatrixBatch(changes);
+  });
+
+  mEl.btnUndo.addEventListener('click', () => {
+    if (!matrixState.lastBatchUndo || matrixState.batchRunning) return;
+    const changes = matrixState.lastBatchUndo
+      .map((item) => {
+        const room = rooms.find((r) => r.id === item.roomId);
+        return room && !isRoomSensorLostInMatrix(room)
+          ? { room, startC: room.measuredC, targetC: item.previousC }
+          : null;
+      })
+      .filter(Boolean);
+    if (changes.length > 0) runMatrixBatch(changes);
+  });
+
+  // Keep shared fault simulation controls synced with Alternative A2 too
+  el.simSensorLoss.addEventListener('change', () => {
+    if (matrixState.activeAlt === 'alt2') renderMatrix();
+  });
+  el.simStaleOut.addEventListener('change', () => {
+    if (matrixState.activeAlt === 'alt2') renderMatrix();
+  });
+  el.simOutOfBounds.addEventListener('click', () => {
+    if (matrixState.activeAlt === 'alt2' && !matrixState.batchRunning) {
+      const target = getSelectedRoom();
+      if (!isRoomSensorLostInMatrix(target)) {
+        matrixState.drafts[target.id] = 32.0;
+        matrixState.reviewOpen = false;
+        renderMatrix();
+      }
+    }
+  });
+
+  // =========================================================================
+  // VERSION 2 — ALTERNATIVE B2: GOAL-BASED MOISTURE TARGET (%) & SOL TIMELINE
+  // =========================================================================
+
+  const TIMELINE_SLOTS = ['08:00', '12:00', '14:30', '18:00', '21:00'];
+
+  const tlState = {
+    activeAlt: 'alt1', // 'alt1' | 'alt2'
+    targetMoisturePct: 56,
+    draftSlot: null, // { zoneId, time }
+  };
+
+  const tlEl = {
+    btnAlt1: document.getElementById('btn-irr-alt1'),
+    btnAlt2: document.getElementById('btn-irr-alt2'),
+    viewAlt1: document.getElementById('irr-view-alt1'),
+    viewAlt2: document.getElementById('irr-view-alt2'),
+    altDesc: document.getElementById('irr-alt-desc'),
+
+    tankCur: document.getElementById('tl-tank-cur'),
+    tankPct: document.getElementById('tl-tank-pct'),
+    reservedChip: document.getElementById('tl-tank-reserved-chip'),
+    budgetTag: document.getElementById('tl-budget-tag'),
+    marginText: document.getElementById('tl-margin-text'),
+
+    hbarWater: document.getElementById('tl-hbar-water'),
+    hbarCommitted: document.getElementById('tl-hbar-committed'),
+    hbarDraft: document.getElementById('tl-hbar-draft'),
+    hbarFlow: document.getElementById('tl-hbar-flow'),
+
+    zoneTabs: document.getElementById('tl-zone-tabs'),
+    btnIdeal: document.getElementById('tl-btn-ideal'),
+    targetLabel: document.getElementById('tl-target-label'),
+    idealHint: document.getElementById('tl-ideal-hint'),
+    targetRange: document.getElementById('tl-target-range'),
+    targetInput: document.getElementById('tl-target-input'),
+    goalFormula: document.getElementById('tl-goal-formula'),
+    autoVolL: document.getElementById('tl-auto-vol-l'),
+    autoVolNote: document.getElementById('tl-auto-vol-note'),
+
+    slotsChip: document.getElementById('tl-slots-chip'),
+    gridBody: document.getElementById('tl-grid-body'),
+
+    dockSummary: document.getElementById('tl-dock-summary'),
+    btnCancelSlot: document.getElementById('tl-btn-cancel-slot'),
+    btnConfirmSlot: document.getElementById('tl-btn-confirm-slot'),
+    btnRunNext: document.getElementById('tl-btn-run-next'),
+  };
+
+  function calcRequiredVolumeForTarget(zone, targetPct) {
+    const deltaM = targetPct - zone.moisturePct;
+    if (!Number.isFinite(deltaM) || deltaM <= 0.2) return 0;
+    const rawL = deltaM / zone.moistureGainPerL;
+    return Math.max(5, Math.ceil(rawL / 5) * 5);
+  }
+
+  function getCommittedScheduledVolumeL() {
+    return irrState.schedules
+      .filter((s) => s.status === 'scheduled')
+      .reduce((acc, s) => acc + s.volumeL, 0);
+  }
+
+  function getMaxSafeTargetPct(zone, alreadyCommittedL) {
+    const remainingUsable = Math.max(0, getUsableWaterL() - alreadyCommittedL);
+    return Math.min(95, zone.moisturePct + remainingUsable * zone.moistureGainPerL);
+  }
+
+  function renderTimelineAlert(zone, autoVolL, committedL, draftOk) {
+    const remainingUsable = Math.max(0, getUsableWaterL() - committedL);
+    irrEl.alertRecoveryBtn.hidden = true;
+    irrEl.alertRecoveryBtn.onclick = null;
+
+    if (!draftOk && autoVolL > 0) {
+      const maxPct = Math.floor(getMaxSafeTargetPct(zone, committedL));
+      irrEl.alertBanner.className = 'alert-banner';
+      irrEl.alertIcon.textContent = '✕';
+      irrEl.alertSeverity.textContent = 'ΥΠΕΡΒΑΣΗ ΕΦΕΔΡΕΙΑΣ (TIMELINE)';
+      irrEl.alertTitle.textContent = `Ο στόχος ${tlState.targetMoisturePct}% (${autoVolL} L) υπερβαίνει το διαθέσιμο νερό`;
+      irrEl.alertCause.textContent = `Αιτία: Τρέχουσα στάθμη ${Math.round(tankState.currentL)} L, εφεδρεία ${TANK_MIN_RESERVE_L} L και ήδη δεσμευμένα ${committedL} L στο Timeline (υπόλοιπο: ${Math.round(remainingUsable)} L).`;
+      irrEl.alertImpact.textContent = 'Επίπτωση: Η τοποθέτηση στο χρονοδιάγραμμα μπλοκαρίστηκε για αποτροπή εξάντλησης αποθέματος.';
+      irrEl.alertAction.textContent = maxPct > Math.ceil(zone.moisturePct)
+        ? `Προτεινόμενη ενέργεια: Μειώστε τον στόχο υγρασίας έως ${maxPct}% ή ακυρώστε κάποιο δεσμευμένο slot.`
+        : 'Προτεινόμενη ενέργεια: Αναπληρώστε τη δεξαμενή ή ακυρώστε ένα προγραμματισμένο slot.';
+      if (maxPct > Math.ceil(zone.moisturePct)) {
+        irrEl.alertRecoveryBtn.hidden = false;
+        irrEl.alertRecoveryBtn.textContent = `Προσαρμογή στόχου σε ${maxPct}%`;
+        irrEl.alertRecoveryBtn.onclick = () => {
+          tlState.targetMoisturePct = maxPct;
+          renderTimeline();
+        };
+      }
+      return;
+    }
+
+    if (irrState.notice) {
+      const isErr = irrState.notice.type === 'error';
+      irrEl.alertBanner.className = isErr ? 'alert-banner' : 'alert-banner is-info';
+      irrEl.alertIcon.textContent = isErr ? '✕' : 'i';
+      irrEl.alertSeverity.textContent = isErr ? 'ΑΠΟΤΥΧΙΑ ΕΚΤΕΛΕΣΗΣ' : 'ΕΝΗΜΕΡΩΣΗ';
+      irrEl.alertTitle.textContent = irrState.notice.title;
+      irrEl.alertCause.textContent = irrState.notice.cause;
+      irrEl.alertImpact.textContent = irrState.notice.impact || '';
+      irrEl.alertAction.textContent = irrState.notice.action || '';
+      irrEl.alertRecoveryBtn.hidden = false;
+      irrEl.alertRecoveryBtn.textContent = 'Κλείσιμο';
+      irrEl.alertRecoveryBtn.onclick = () => {
+        irrState.notice = null;
+        renderTimeline();
+      };
+      return;
+    }
+
+    irrEl.alertBanner.className = 'alert-banner is-hidden';
+  }
+
+  function renderTimeline() {
+    const zone = getSelectedZone();
+    const committedL = getCommittedScheduledVolumeL();
+    const autoVolL = calcRequiredVolumeForTarget(zone, tlState.targetMoisturePct);
+    const usableL = getUsableWaterL();
+    const remainingAfterCommitted = usableL - committedL;
+    const projectedAfterDraft = tankState.currentL - committedL - autoVolL;
+    const draftWithinReserve = autoVolL > 0 && projectedAfterDraft >= TANK_MIN_RESERVE_L;
+
+    // Horizontal Tank Strip
+    const curPct = (tankState.currentL / TANK_CAPACITY_L) * 100;
+    tlEl.tankCur.textContent = `${Math.round(tankState.currentL)} L`;
+    tlEl.tankPct.textContent = `${curPct.toFixed(1)}% · ${(tankState.currentL / 1000).toFixed(2)} m³`;
+    tlEl.reservedChip.textContent = `Δεσμευμένο στο Timeline: ${committedL} L`;
+
+    tlEl.hbarWater.style.width = `${Math.max(0, Math.min(100, curPct))}%`;
+    tlEl.hbarWater.classList.toggle('is-danger', !draftWithinReserve && autoVolL > 0);
+    tlEl.hbarFlow.classList.toggle('is-hidden', irrState.activeRunId === null);
+
+    const committedRatio = tankState.currentL > 0 ? Math.min(100, (committedL / tankState.currentL) * 100) : 0;
+    const draftRatio = tankState.currentL > 0 && tlState.draftSlot ? Math.min(100 - committedRatio, (autoVolL / tankState.currentL) * 100) : 0;
+    tlEl.hbarCommitted.style.width = `${committedRatio.toFixed(1)}%`;
+    tlEl.hbarDraft.style.width = `${draftRatio.toFixed(1)}%`;
+
+    if (!draftWithinReserve && autoVolL > 0) {
+      tlEl.budgetTag.textContent = 'Υπέρβαση εφεδρείας';
+      tlEl.budgetTag.className = 'status-tag is-danger';
+      tlEl.marginText.textContent = `Υπόλοιπο διαθέσιμο μετά δεσμεύσεις: ${Math.max(0, Math.round(remainingAfterCommitted))} L (απαιτούνται ${autoVolL} L)`;
+    } else {
+      tlEl.budgetTag.textContent = 'Εντός προϋπολογισμού';
+      tlEl.budgetTag.className = 'status-tag';
+      const netMargin = Math.max(0, Math.round(remainingAfterCommitted - (tlState.draftSlot ? autoVolL : 0)));
+      tlEl.marginText.textContent = `Ελεύθερο περιθώριο πάνω από εφεδρεία (200 L): ${netMargin} L`;
+    }
+
+    // Zone Tabs inside B2
+    tlEl.zoneTabs.innerHTML = '';
+    zones.forEach((z) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `room-item${z.id === zone.id ? ' is-selected' : ''}`;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(z.id === zone.id));
+      const st = getMoistureStatusLabel(z);
+      btn.innerHTML = `
+        <div class="room-item-top">
+          <span class="room-name">${z.name}</span>
+          <span class="${st.dot}" aria-hidden="true"></span>
+        </div>
+        <div class="room-temp-pair">
+          <strong>${z.moisturePct.toFixed(1)}%</strong>
+          <span>Ιδανικό: ${z.idealMin}–${z.idealMax}%</span>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        irrState.selectedZoneId = z.id;
+        tlState.targetMoisturePct = Math.max(Math.ceil(z.moisturePct + 2), Math.round((z.idealMin + z.idealMax) / 2));
+        if (tlState.draftSlot) tlState.draftSlot.zoneId = z.id;
+        irrState.notice = null;
+        renderTimeline();
+      });
+      tlEl.zoneTabs.appendChild(btn);
+    });
+
+    // Goal Controls
+    tlEl.targetLabel.textContent = `Στόχος υγρασίας για «${zone.name}» (%)`;
+    tlEl.idealHint.textContent = `Ιδανικό εύρος: ${zone.idealMin}%–${zone.idealMax}% · Τρέχουσα: ${zone.moisturePct.toFixed(1)}%`;
+    tlEl.targetRange.min = String(Math.floor(zone.moisturePct));
+    tlEl.targetRange.max = '90';
+    tlEl.targetRange.value = String(Math.min(90, Math.max(Math.floor(zone.moisturePct), tlState.targetMoisturePct)));
+    tlEl.targetInput.value = String(tlState.targetMoisturePct);
+
+    if (autoVolL === 0) {
+      tlEl.autoVolL.textContent = '0 L';
+      tlEl.goalFormula.textContent = `Η ζώνη βρίσκεται ήδη στο ${zone.moisturePct.toFixed(1)}% (≥ στόχου ${tlState.targetMoisturePct}%). Δεν απαιτείται άρδευση.`;
+      tlEl.autoVolNote.textContent = 'Αυξήστε τον στόχο πάνω από την τρέχουσα υγρασία.';
+    } else {
+      const deltaM = (tlState.targetMoisturePct - zone.moisturePct).toFixed(1);
+      const futureRec = Math.round(autoVolL * RECYCLE_EFFICIENCY);
+      tlEl.autoVolL.textContent = `${autoVolL} L`;
+      tlEl.goalFormula.textContent = `Τρέχουσα: ${zone.moisturePct.toFixed(1)}% → Στόχος: ${tlState.targetMoisturePct}% (+${deltaM}%) ⇒ Αυτόματη εκτίμηση: ${autoVolL} L`;
+      tlEl.autoVolNote.textContent = `Χωρίς διπλομέτρηση ανακύκλωσης (μελλοντική ανάκτηση ~${futureRec} L).`;
+    }
+
+    // 4x5 Sol Timeline Grid
+    tlEl.gridBody.innerHTML = '';
+    const scheduledCount = irrState.schedules.filter((s) => s.status === 'scheduled').length;
+    tlEl.slotsChip.textContent = `${scheduledCount} ${scheduledCount === 1 ? 'ενεργό slot' : 'ενεργά slots'} στο Timeline`;
+
+    zones.forEach((z) => {
+      const tr = document.createElement('tr');
+      const labelTd = document.createElement('td');
+      labelTd.className = 'tl-zone-label-cell';
+      labelTd.innerHTML = `<strong>${z.name}</strong><span>${z.moisturePct.toFixed(1)}% · ${z.crops.split(',')[0]}</span>`;
+      tr.appendChild(labelTd);
+
+      TIMELINE_SLOTS.forEach((slotTime) => {
+        const td = document.createElement('td');
+        td.className = 'tl-slot-cell';
+
+        const existingHere = irrState.schedules.find((s) => s.zoneId === z.id && s.startTime === slotTime);
+        const occupiedElsewhere = irrState.schedules.find(
+          (s) => s.zoneId !== z.id && s.startTime === slotTime && (s.status === 'scheduled' || s.status === 'running')
+        );
+
+        if (existingHere) {
+          const block = document.createElement('div');
+          block.className = `tl-slot-block${existingHere.status === 'running' ? ' is-running' : existingHere.status === 'completed' ? ' is-completed' : existingHere.status === 'failed' ? ' is-failed' : ''}`;
+          const stLabel =
+            existingHere.status === 'running'
+              ? `${existingHere.progress}%`
+              : existingHere.status === 'completed'
+                ? '✓ ΟΚ'
+                : existingHere.status === 'failed'
+                  ? '✕ Σφάλμα'
+                  : 'Έτοιμο';
+
+          block.innerHTML = `
+            <div class="tl-slot-block-top">
+              <span>${existingHere.volumeL} L</span>
+              <span>${stLabel}</span>
+            </div>
+            <div class="tl-slot-block-actions"></div>
+          `;
+
+          const acts = block.querySelector('.tl-slot-block-actions');
+          if (existingHere.status === 'scheduled' || existingHere.status === 'failed') {
+            const runB = document.createElement('button');
+            runB.type = 'button';
+            runB.className = 'tl-mini-act';
+            runB.textContent = '▶ Εκτ.';
+            runB.disabled = irrState.activeRunId !== null;
+            runB.addEventListener('click', () => runIrrigationSimulation(existingHere.id));
+            acts.appendChild(runB);
+
+            const delB = document.createElement('button');
+            delB.type = 'button';
+            delB.className = 'tl-mini-act';
+            delB.textContent = '✕';
+            delB.title = 'Ακύρωση slot';
+            delB.disabled = irrState.activeRunId !== null;
+            delB.addEventListener('click', () => {
+              irrState.schedules = irrState.schedules.filter((s) => s.id !== existingHere.id);
+              renderIrrigation();
+              renderTimeline();
+            });
+            acts.appendChild(delB);
+          } else {
+            const infoSpan = document.createElement('span');
+            infoSpan.textContent = existingHere.status === 'completed' ? 'Ολοκληρώθηκε' : 'Ροή νερού...';
+            acts.appendChild(infoSpan);
+          }
+
+          td.appendChild(block);
+        } else {
+          const isDraft = tlState.draftSlot && tlState.draftSlot.zoneId === z.id && tlState.draftSlot.time === slotTime;
+          const slotBtn = document.createElement('button');
+          slotBtn.type = 'button';
+          slotBtn.className = `tl-slot-btn${occupiedElsewhere ? ' is-blocked' : isDraft ? (draftWithinReserve ? ' is-draft' : ' is-draft-invalid') : ''}`;
+          slotBtn.disabled = Boolean(occupiedElsewhere) || irrState.activeRunId !== null;
+
+          if (occupiedElsewhere) {
+            slotBtn.innerHTML = '<span>Κατειλημμένο</span><small>Άλλη ζώνη</small>';
+          } else if (isDraft) {
+            slotBtn.innerHTML = `<strong>+${autoVolL} L</strong><span>Στόχος ${tlState.targetMoisturePct}%</span>`;
+          } else {
+            slotBtn.innerHTML = '<span>+ Επιλογή</span>';
+          }
+
+          slotBtn.addEventListener('click', () => {
+            if (irrState.selectedZoneId !== z.id) {
+              irrState.selectedZoneId = z.id;
+              tlState.targetMoisturePct = Math.max(Math.ceil(z.moisturePct + 2), Math.round((z.idealMin + z.idealMax) / 2));
+            }
+            tlState.draftSlot = { zoneId: z.id, time: slotTime };
+            irrState.notice = null;
+            renderTimeline();
+          });
+
+          td.appendChild(slotBtn);
+        }
+
+        tr.appendChild(td);
+      });
+
+      tlEl.gridBody.appendChild(tr);
+    });
+
+    // Inline Confirm Dock
+    const nextScheduled = irrState.schedules.find((s) => s.status === 'scheduled');
+    tlEl.btnRunNext.disabled = !nextScheduled || irrState.activeRunId !== null;
+
+    if (tlState.draftSlot && autoVolL > 0) {
+      const z = zones.find((item) => item.id === tlState.draftSlot.zoneId) || zone;
+      const newLevel = Math.round(tankState.currentL - committedL - autoVolL);
+      tlEl.dockSummary.textContent = draftWithinReserve
+        ? `${z.name} · Sol ${tlState.draftSlot.time} · Στόχος ${tlState.targetMoisturePct}% ⇒ ${autoVolL} L · Προβλεπόμενη στάθμη: ${newLevel} L`
+        : `${z.name} · Sol ${tlState.draftSlot.time} · ${autoVolL} L παραβιάζουν την εφεδρεία των 200 L — μειώστε τον στόχο υγρασίας.`;
+      tlEl.btnCancelSlot.hidden = false;
+      tlEl.btnConfirmSlot.disabled = !draftWithinReserve || irrState.activeRunId !== null;
+    } else {
+      tlEl.dockSummary.textContent = 'Επιλέξτε στόχο υγρασίας (%) και κάντε κλικ σε ένα κενό slot στο χρονοδιάγραμμα Sol.';
+      tlEl.btnCancelSlot.hidden = true;
+      tlEl.btnConfirmSlot.disabled = true;
+    }
+
+    if (tlState.activeAlt === 'alt2') {
+      renderTimelineAlert(zone, autoVolL, committedL, draftWithinReserve);
+    }
+  }
+
+  function switchIrrAlt(alt) {
+    tlState.activeAlt = alt;
+    const isAlt1 = alt === 'alt1';
+
+    tlEl.btnAlt1.classList.toggle('is-active', isAlt1);
+    tlEl.btnAlt1.setAttribute('aria-selected', String(isAlt1));
+    tlEl.btnAlt2.classList.toggle('is-active', !isAlt1);
+    tlEl.btnAlt2.setAttribute('aria-selected', String(!isAlt1));
+
+    tlEl.viewAlt1.classList.toggle('is-hidden', !isAlt1);
+    tlEl.viewAlt2.classList.toggle('is-hidden', isAlt1);
+
+    tlEl.altDesc.textContent = isAlt1
+      ? 'Χειροκίνητη επιλογή όγκου (L) & ώρας με οπτική δεξαμενή & modal επιβεβαίωσης (v1).'
+      : 'Ορισμός στόχου υγρασίας (%) με αυτόματο υπολογισμό λίτρων, ημερήσιο Sol Timeline & ενσωματωμένη επιβεβαίωση (v2).';
+
+    if (isAlt1) {
+      renderIrrigation();
+    } else {
+      const z = getSelectedZone();
+      tlState.targetMoisturePct = Math.max(Math.ceil(z.moisturePct + 2), Math.round((z.idealMin + z.idealMax) / 2));
+      renderTimeline();
+    }
+  }
+
+  tlEl.btnAlt1.addEventListener('click', () => switchIrrAlt('alt1'));
+  tlEl.btnAlt2.addEventListener('click', () => switchIrrAlt('alt2'));
+
+  tlEl.btnIdeal.addEventListener('click', () => {
+    const z = getSelectedZone();
+    tlState.targetMoisturePct = Math.round((z.idealMin + z.idealMax) / 2);
+    irrState.notice = null;
+    renderTimeline();
+  });
+
+  tlEl.targetRange.addEventListener('input', () => {
+    tlState.targetMoisturePct = Number(tlEl.targetRange.value);
+    irrState.notice = null;
+    renderTimeline();
+  });
+
+  tlEl.targetInput.addEventListener('input', () => {
+    const val = parseFloat(tlEl.targetInput.value);
+    if (!Number.isFinite(val)) return;
+    tlState.targetMoisturePct = val;
+    irrState.notice = null;
+    renderTimeline();
+  });
+
+  tlEl.btnCancelSlot.addEventListener('click', () => {
+    tlState.draftSlot = null;
+    irrState.notice = {
+      type: 'info',
+      title: 'Η επιλογή slot στο χρονοδιάγραμμα ακυρώθηκε',
+      cause: 'Δεν προστέθηκε νέο πρόγραμμα άρδευσης στο Timeline.',
+    };
+    renderTimeline();
+  });
+
+  tlEl.btnConfirmSlot.addEventListener('click', () => {
+    if (!tlState.draftSlot) return;
+    const z = zones.find((item) => item.id === tlState.draftSlot.zoneId) || getSelectedZone();
+    const autoVolL = calcRequiredVolumeForTarget(z, tlState.targetMoisturePct);
+    const committedL = getCommittedScheduledVolumeL();
+    if (autoVolL <= 0 || tankState.currentL - committedL - autoVolL < TANK_MIN_RESERVE_L) return;
+
+    irrState.schedules.unshift({
+      id: irrState.nextScheduleId++,
+      zoneId: z.id,
+      zoneName: z.name,
+      startTime: tlState.draftSlot.time,
+      volumeL: autoVolL,
+      status: 'scheduled',
+      progress: 0,
+      detail: `Στόχος υγρασίας ${tlState.targetMoisturePct}% (αυτόματος όγκος ${autoVolL} L) · Έτοιμο για εκτέλεση.`,
+    });
+
+    const placedTime = tlState.draftSlot.time;
+    tlState.draftSlot = null;
+    irrState.notice = {
+      type: 'info',
+      title: `Τοποθετήθηκε στο Timeline: ${z.name} (Sol ${placedTime})`,
+      cause: `Αυτόματος όγκος ${autoVolL} L για στόχο υγρασίας ${tlState.targetMoisturePct}%. Πατήστε «▶ Εκτ.» στο slot για live προσομοίωση.`,
+    };
+    renderIrrigation();
+    renderTimeline();
+  });
+
+  tlEl.btnRunNext.addEventListener('click', () => {
+    const nextScheduled = irrState.schedules.find((s) => s.status === 'scheduled');
+    if (nextScheduled) runIrrigationSimulation(nextScheduled.id);
+  });
+
+  // Keep Timeline synced whenever B1 or live simulation updates irrigation state
+  const origRenderIrrigation = renderIrrigation;
+  renderIrrigation = function syncedRenderIrrigation() {
+    origRenderIrrigation();
+    if (tlState.activeAlt === 'alt2') {
+      renderTimeline();
+    }
+  };
+
   // Initial Render
   renderAll();
+  renderMatrix();
   renderIrrigation();
+  renderTimeline();
 })();

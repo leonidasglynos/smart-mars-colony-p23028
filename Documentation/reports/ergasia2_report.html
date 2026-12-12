@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Mars Colony — Εργασία 2 (Version 2) | Εναλλακτικοί Σχεδιασμοί &amp; Μοντέλο Norman</title>
+  <style>
+    :root {
+      --ink: #181426;
+      --ink-soft: #3f3854;
+      --muted: #645c7a;
+      --purple: #6d28d9;
+      --purple-light: #f3eeff;
+      --purple-border: #d8c8ff;
+      --line: #e4dff0;
+      --surface: #faf8ff;
+      --code-bg: #f3f0fa;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: #efecf7;
+      line-height: 1.52;
+      font-size: 10.2pt;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .print-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #140f24;
+      color: #f3f0ff;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(192, 132, 252, 0.25);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-info { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
+    .toolbar-info strong { color: #c084fc; }
+    .toolbar-status { font-size: 0.78rem; color: #b9aed4; }
+
+    .print-btn {
+      border: none;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .document {
+      max-width: 210mm;
+      margin: 24px auto 48px;
+      background: #ffffff;
+      padding: 20mm 17mm;
+      border-radius: 10px;
+      box-shadow: 0 12px 40px rgba(24, 20, 38, 0.12);
+    }
+
+    .cover-header {
+      border: 1.5px solid var(--purple-border);
+      border-left: 6px solid var(--purple);
+      background: linear-gradient(135deg, var(--purple-light), #ffffff 65%);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+
+    .cover-eyebrow {
+      font-size: 8.3pt;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--purple);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .cover-header h1 { margin: 0 0 10px; font-size: 19.5pt; line-height: 1.2; }
+
+    .cover-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px;
+      font-size: 9.4pt;
+      margin: 0;
+    }
+
+    .cover-meta dt {
+      font-size: 7.6pt;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .cover-meta dd { margin: 1px 0 0; font-weight: 600; }
+
+    h2 {
+      font-size: 14pt;
+      color: var(--purple);
+      border-bottom: 1.8px solid var(--purple-border);
+      padding-bottom: 4px;
+      margin: 22px 0 10px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-size: 11.4pt;
+      color: var(--ink);
+      margin: 16px 0 7px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 0 0 10px; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+
+    code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 8.5pt;
+      background: var(--code-bg);
+      color: #4c1d95;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .math { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; white-space: nowrap; }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3.5px solid var(--purple);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 10px 0 12px;
+      font-size: 9.4pt;
+      break-inside: avoid;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 8.9pt;
+    }
+
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th { background: var(--purple-light); color: #3b1778; font-weight: 700; }
+    tr:nth-child(even) td { background: #fcfbff; }
+    .center { text-align: center; }
+
+    .diagram-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 10px 0 12px;
+      background: #ffffff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 8.4pt;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+    .swatch-goal { background: #5b21b6; border: 1.5px solid #4c1d95; }
+    .swatch-user { background: #f3eeff; border: 1.8px solid #7c3aed; }
+    .swatch-sys { background: #eff6ff; border: 1.5px dashed #2563eb; }
+
+    .mermaid { display: flex; justify-content: center; }
+    .mermaid svg { max-width: 100% !important; height: auto !important; }
+
+    .page-break { break-before: page; page-break-before: always; }
+
+    .doc-footer {
+      margin-top: 24px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.4pt;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .print-toolbar { display: none !important; }
+      .document { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div class="toolbar-info">
+      <strong>Smart Mars Colony — Print-Ready Αναφορά Εργασίας 2 (Version 2)</strong>
+      <span class="toolbar-status" id="render-status">Φόρτωση ενημερωμένων διαγραμμάτων HTA (Mermaid)...</span>
+    </div>
+    <button type="button" class="print-btn" onclick="window.print()">Εκτύπωση / Αποθήκευση ως PDF (Ctrl+P)</button>
+  </div>
+
+  <article class="document">
+    <header class="cover-header">
+      <div class="cover-eyebrow">Αλληλεπίδραση Ανθρώπου–Υπολογιστή · Ακαδημαϊκό Έτος 2026–2027</div>
+      <h1>Smart Mars Colony — Εργασία 2 (Version 2)</h1>
+      <dl class="cover-meta">
+        <div>
+          <dt>Μέλος Ομάδας</dt>
+          <dd>Λεωνίδας Γλυνός (Π23028)</dd>
+        </div>
+        <div>
+          <dt>Διδάσκοντες</dt>
+          <dd>Καθηγήτρια Μαρία Βίρβου – Δρ. Δημήτρης Παναγούλιας</dd>
+        </div>
+        <div>
+          <dt>Αντικείμενο Παρουσίασης 2</dt>
+          <dd>Εναλλακτικοί Σχεδιασμοί, Μοντέλο Norman (7 Στάδια) &amp; Ενημερωμένα HTA</dd>
+        </div>
+        <div>
+          <dt>Εκδόσεις Git (Tags)</dt>
+          <dd><code>version-2</code> (Τρέχουσα) · <code>version-1</code> (Παρουσίαση 1)</dd>
+        </div>
+      </dl>
+    </header>
+
+    <h2>1. Εισαγωγή &amp; Σκοπός της Έκδοσης Version 2</h2>
+    <p>
+      Η <strong>Παρουσίαση 2 (<code>version-2</code>)</strong> αποτυπώνει την εξέλιξη του σχεδιασμού, την επέκταση των διαδραστικών πρωτοτύπων και την αρχική αξιολόγηση χρηστικότητας για τις δύο λειτουργίες που αναλύθηκαν στην Παρουσίαση 1 (<code>version-1</code>):
+    </p>
+    <ol>
+      <li><strong>Λειτουργία Α:</strong> Ρύθμιση θερμοκρασίας χώρου κατοίκησης (<em>Υποσύστημα Α · Υπεύθυνος Υποστήριξης Ζωής</em>).</li>
+      <li><strong>Λειτουργία Β:</strong> Προγραμματισμός άρδευσης θερμοκηπίου (<em>Υποσύστημα Β · Υπεύθυνος Πόρων</em>).</li>
+    </ol>
+    <p>
+      Για κάθε λειτουργία υλοποιήθηκαν στο ενιαίο διαδραστικό web πρωτότυπο (<code>prototypes/index.html</code>) <strong>δύο ουσιαστικά διαφορετικοί εναλλακτικοί τρόποι αλληλεπίδρασης</strong> — με διαφορετική οργάνωση βημάτων, χειριστήρια και μηχανισμό επιβεβαίωσης πάνω στα ίδια δεδομένα και σφάλματα — και αξιολογήθηκαν με τα <strong>7 Στάδια του Norman</strong>, τα <strong>Χάσματα Εκτέλεσης &amp; Αξιολόγησης</strong> και σύντομη δοκιμή με χρήστες.
+    </p>
+
+    <h2>2. Λειτουργία Α (Ρύθμιση Θερμοκρασίας) — Εναλλακτικές Α1 &amp; Α2</h2>
+
+    <h3>2.1 Ουσιαστικές Διαφορές Σχεδιασμού &amp; Αλληλεπίδρασης</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Διάσταση</th>
+          <th>Εναλλακτική Α1 · Κυκλικός Ρυθμιστής (1 Χώρος)</th>
+          <th>Εναλλακτική Α2 · Συγκεντρωτικός Πίνακας (6 Χώροι)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Εύρος &amp; Εποπτεία</strong></td><td>Εστίαση σε 1 χώρο τη φορά με αναλυτικές κάρτες αισθητήρων (<span class="math">T<sub>εντ</sub></span>, <span class="math">T<sub>εκτ</sub></span>, ΔT, πηγή, ώρα Sol).</td><td>Ταυτόχρονη προβολή των 6 χώρων (<code>HAB-01</code>–<code>SRV-06</code>) με κοινό ενεργειακό ισοζύγιο (<span class="math">ΣQ̇</span>, <span class="math">ΣΔQ̇</span>).</td></tr>
+        <tr><td><strong>Μοντέλο Χειρισμού</strong></td><td>Κυκλικό dial (δεξιόστροφα +, αριστερόστροφα −, διπλή ένδειξη °C &amp; K στο κέντρο) + βελάκια πληκτρολογίου.</td><td>Inline steppers (<code>−/+</code> &amp; input) ανά γραμμή, micro-presets (<em>Οικ. / Άνεση</em>) και μαζικά προφίλ αποικίας.</td></tr>
+        <tr><td><strong>Επιβεβαίωση</strong></td><td>Αναδυόμενος διάλογος (<strong>Modal popup</strong> <code>#confirm-modal</code>).</td><td><strong>Ενσωματωμένη επιβεβαίωση 2 βημάτων</strong> (<code>#m-inline-confirm</code>) χωρίς modal, με σύνοψη όλων των αλλαγών.</td></tr>
+        <tr><td><strong>Εκτέλεση &amp; Σφάλμα</strong></td><td>Εκτέλεση 1 χώρου (3 στάδια) · σε απώλεια αισθητήρα κλειδώνει ο χώρος.</td><td>Παράλληλη εκτέλεση δέσμης με inline προόδους &amp; αναίρεση δέσμης · κλειδώνει μόνο η προβληματική γραμμή.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 Εφαρμογή των 7 Σταδίων Δράσης του Norman (Α1 vs Α2)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Στάδιο Norman</th>
+          <th>Εναλλακτική Α1 (Κυκλικός Ρυθμιστής)</th>
+          <th>Εναλλακτική Α2 (Συγκεντρωτικός Πίνακας)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1. Διαμόρφωση στόχου</strong></td><td>Προσαρμογή θερμοκρασίας 1 χώρου (π.χ. <em>Κεντρικός Θόλος</em>) με έλεγχο ενεργειακού κόστους.</td><td>Ταυτόχρονη εποπτεία 6 χώρων και εξισορρόπηση συνολικής θερμικής ισχύος (<span class="math">ΣQ̇</span>).</td></tr>
+        <tr><td><strong>2. Διαμόρφωση πρόθεσης</strong></td><td>Επιλογή χώρου, έλεγχος <span class="math">T<sub>εντ</sub></span>/<span class="math">T<sub>εκτ</sub></span> και ρύθμιση εντός ασφαλών ορίων.</td><td>Τροποποίηση 1+ γραμμών (ή προφίλ <em>Οικονομίας</em>) με έλεγχο συνολικού <span class="math">ΣΔQ̇</span>.</td></tr>
+        <tr><td><strong>3. Προσδιορισμός ενεργειών</strong></td><td>Κλικ στο <code>#room-list</code>, περιστροφή <code>#dial-control</code> (λευκή κουκκίδα &amp; πράσινο τόξο) και έλεγχος κάρτας ισχύος.</td><td>Χρήση inline <code>−/+</code> ή <code>Οικ.</code>/<code>Άνεση</code> στο <code>#matrix-tbody</code> και έλεγχος <code>#m-total-new-w</code>.</td></tr>
+        <tr><td><strong>4. Εκτέλεση ενεργειών</strong></td><td>«Επιβεβαίωση &amp; Εφαρμογή» → έλεγχος στο <code>#confirm-modal</code> → «Επιβεβαίωση Εντολής» (ή Ακύρωση / <code>Esc</code>).</td><td>«Έλεγχος &amp; Επιβεβαίωση» στο <code>#matrix-dock</code> → έλεγχος <code>#m-confirm-list</code> inline → «Επιβεβαίωση &amp; Αποστολή Όλων».</td></tr>
+        <tr><td><strong>5. Αντίληψη κατάστασης</strong></td><td>Κάρτα <code>#execution-panel</code> με %, 3 στάδια (Αποδοχή → Πρόοδος → Ολοκλήρωση) &amp; live <span class="math">T<sub>εντ</sub></span>.</td><td>Inline μπάρες προόδου (<code>.m-mini-progress</code>) σε κάθε τροποποιημένη γραμμή &amp; ενημέρωση στο <code>#m-dock-status</code>.</td></tr>
+        <tr><td><strong>6. Ερμηνεία κατάστασης</strong></td><td>Κατανόηση αποδοχής, προόδου, νέας ισχύος <span class="math">Q̇</span> (W) και μεταβολής εφεδρικής αυτονομίας.</td><td>Συνολική ερμηνεία μεταβολής ισχύος αποικίας (<span class="math">ΣQ̇</span>) και διάκριση ολοκληρωμένων/κλειδωμένων γραμμών.</td></tr>
+        <tr><td><strong>7. Αξιολόγηση αποτελέσματος</strong></td><td>Σύγκριση νέας <span class="math">T<sub>εντ</sub></span> με στόχο και επιλογή «Αναίρεση αλλαγής» αν χρειαστεί.</td><td>Επαλήθευση κατάστασης <code>● Σταθερή</code> σε όλους τους χώρους ή «Αναίρεση τελευταίας δέσμης».</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.3 Χάσμα Εκτέλεσης, Χάσμα Αξιολόγησης &amp; Σφάλματα (Α1 vs Α2)</h3>
+    <ul>
+      <li><strong>Χάσμα Εκτέλεσης:</strong> Η Α1 προσφέρει εξαιρετική φυσική αντιστοίχιση (δεξιόστροφα +, πράσινο ασφαλές τόξο) για 1 χώρο, αλλά απαιτεί πολλαπλές εναλλαγές και modals σε ρυθμίσεις πολλών χώρων. Η Α2 μειώνει δραστικά το χάσμα εκτέλεσης σε μαζικές ρυθμίσεις μέσω inline steppers &amp; προφίλ.</li>
+      <li><strong>Χάσμα Αξιολόγησης:</strong> Η Α1 δίνει μέγιστη λεπτομέρεια αισθητήρα (ώρα Sol, πηγή, ΔT, παραδοχές) αλλά αποκρύπτει το σύνολο αποικίας. Η Α2 προβάλλει το συνολικό <span class="math">ΣQ̇</span>, αλλά με μικρότερη λεπτομέρεια ανά μεμονωμένο αισθητήρα.</li>
+      <li><strong>Σφάλματα &amp; Ακύρωση:</strong> Σε τιμή εκτός ορίων (<code>32.0 °C</code>) και οι δύο εναλλακτικές μπλοκάρουν την αποστολή με αιωρούμενη ειδοποίηση (0px layout shift). Σε απώλεια αισθητήρα, η Α2 υπερέχει κλειδώνοντας μόνο την προβληματική γραμμή.</li>
+    </ul>
+
+    <h2 class="page-break">3. Λειτουργία Β (Προγραμματισμός Άρδευσης) — Εναλλακτικές Β1 &amp; Β2</h2>
+
+    <h3>3.1 Ουσιαστικές Διαφορές Σχεδιασμού &amp; Αλληλεπίδρασης</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Διάσταση</th>
+          <th>Εναλλακτική Β1 · Όγκος (L) &amp; Κάθετη Δεξαμενή</th>
+          <th>Εναλλακτική Β2 · Στόχος Υγρασίας (%) &amp; Sol Timeline</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Μοντέλο Εισόδου</strong></td><td><em>Ποσότητα → Αποτέλεσμα:</em> Χειροκίνητη επιλογή λίτρων (L) και παρατήρηση εκτιμώμενης υγρασίας (%).</td><td><em>Στόχος → Αυτόματος Υπολογισμός:</em> Επιλογή <strong>στόχου υγρασίας (%)</strong> (ή <em>Ιδανικός Στόχος</em>) → αυτόματος όγκος <span class="math">V<sub>άρδ</sub></span> (L).</td></tr>
+        <tr><td><strong>Οργάνωση Χρόνου</strong></td><td>Ελεύθερο πεδίο ώρας (<code>Sol HH:MM</code>) χωρίς οπτικό έλεγχο επικαλύψεων.</td><td><strong>Ημερήσιο Sol Timeline (4 Ζώνες × 5 Slots)</strong> με δομική αποτροπή ταυτόχρονων επικαλύψεων.</td></tr>
+        <tr><td><strong>Δεξαμενή &amp; Απόθεμα</strong></td><td>Κάθετη δεξαμενή <code>TANK-W1</code> με προεπισκόπηση 1 προγράμματος &amp; γραμμή <code>200 L</code>.</td><td>Οριζόντια μπάρα <strong>αθροιστικού προϋπολογισμού</strong> (τρέχον, δεσμευμένα slots, προσχέδιο, εφεδρεία <code>200 L</code>).</td></tr>
+        <tr><td><strong>Επιβεβαίωση &amp; Εκτέλεση</strong></td><td>Popup modal (<code>#confirm-modal</code>) → λίστα <code>#schedule-list</code> → «▶ Προσομοίωση Εκτέλεσης».</td><td><strong>Inline dock</strong> (<code>#tl-confirm-dock</code>, χωρίς modal) → απευθείας «▶ Εκτ.» πάνω στο block του timeline.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.2 Εφαρμογή των 7 Σταδίων Δράσης του Norman (Β1 vs Β2)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Στάδιο Norman</th>
+          <th>Εναλλακτική Β1 (Όγκος L &amp; Δεξαμενή)</th>
+          <th>Εναλλακτική Β2 (Στόχος Υγρασίας % &amp; Timeline)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1. Διαμόρφωση στόχου</strong></td><td>Πότισμα επιλεγμένης ζώνης στο ιδανικό εύρος υγρασίας χωρίς παραβίαση εφεδρείας.</td><td>Οργάνωση ημερήσιου προγράμματος άρδευσης ζωνών σε επιθυμητό % χωρίς επικαλύψεις.</td></tr>
+        <tr><td><strong>2. Διαμόρφωση πρόθεσης</strong></td><td>Επιλογή ζώνης, δοκιμαστική εκτίμηση λίτρων και καθορισμός ώρας.</td><td>Άμεσος ορισμός στόχου υγρασίας (%) και τοποθέτηση σε ελεύθερο slot του Sol Timeline.</td></tr>
+        <tr><td><strong>3. Προσδιορισμός ενεργειών</strong></td><td>Επιλογή από <code>#zone-list</code>, ρύθμιση ώρας &amp; slider λίτρων <code>#irr-volume-range</code>.</td><td>Επιλογή ζώνης στο <code>#tl-zone-tabs</code>, ρύθμιση <code>#tl-target-range</code> (ή <code>#tl-btn-ideal</code>), κλικ σε κενό slot στο <code>#tl-grid-body</code>.</td></tr>
+        <tr><td><strong>4. Εκτέλεση ενεργειών</strong></td><td>«Επιβεβαίωση &amp; Αποθήκευση» → <code>#confirm-modal</code> → «▶ Προσομοίωση Εκτέλεσης» στη λίστα.</td><td>Έλεγχος <code>#tl-confirm-dock</code> → «Επιβεβαίωση &amp; Τοποθέτηση» (χωρίς modal) → «▶ Εκτ.» στο block.</td></tr>
+        <tr><td><strong>5. Αντίληψη κατάστασης</strong></td><td>Animation ροής στην κάθετη δεξαμενή, live πτώση L/% και άνοδος μπάρας υγρασίας.</td><td>Κινούμενη ροή (<code>#tl-hbar-flow</code>) στην οριζόντια μπάρα &amp; live % πάνω στο block του timeline.</td></tr>
+        <tr><td><strong>6. Ερμηνεία κατάστασης</strong></td><td>Ερμηνεία υπολοίπου δεξαμενής &amp; ολοκλήρωσης/αποτυχίας μέσω badge &amp; ειδοποίησης.</td><td>Συνολική εικόνα τρέχουσας στάθμης, δεσμευμένου νερού επόμενων slots και κατάστασης (<code>✓ ΟΚ</code> / <code>✕ Σφάλμα</code>).</td></tr>
+        <tr><td><strong>7. Αξιολόγηση αποτελέσματος</strong></td><td>Έλεγχος αν η υγρασία έφτασε στο ιδανικό εύρος ή αν απαιτείται επιπλέον δόση.</td><td>Άμεση επιβεβαίωση επίτευξης ακριβούς στόχου % και επάρκειας του υπολοίπου ημερήσιου προγράμματος.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.3 Χάσμα Εκτέλεσης, Χάσμα Αξιολόγησης &amp; Σφάλματα (Β1 vs Β2)</h3>
+    <ul>
+      <li><strong>Χάσμα Εκτέλεσης:</strong> Στη Β1 ο χρήστης πρέπει να μαντεύει λίτρα για να πετύχει επιθυμητή υγρασία %. Η Β2 ελαχιστοποιεί το χάσμα εκτέλεσης μετατρέποντας αυτόματα τον στόχο % σε λίτρα και μπλοκάροντας δομικά τις χρονικές επικαλύψεις (forcing function).</li>
+      <li><strong>Χάσμα Αξιολόγησης:</strong> Η Β1 δεν αθροίζει το νερό πολλαπλών προγραμμάτων στη δεξαμενή, ενώ η Β2 εμφανίζει αθροιστικό προϋπολογισμό (δεσμευμένο + προσχέδιο + εφεδρεία 200 L).</li>
+      <li><strong>Σφάλματα &amp; Ακύρωση:</strong> Σε χαμηλή στάθμη (<code>230 L</code>), η Β2 υπολογίζει και προτείνει απευθείας το μέγιστο ασφαλές % υγρασίας. Σε αποτυχία βαλβίδας, και οι δύο διακόπτουν ασφαλώς τη ροή με ενημέρωση στάθμης και επιλογή επανάληψης.</li>
+    </ul>
+
+    <h2 class="page-break">4. Σύντομη Δοκιμή με Χρήστες &amp; Επιλογή Αναθεωρημένου Σχεδιασμού</h2>
+
+    <h3>4.1 Αποτελέσματα Πιλοτικής Δοκιμής (n = 4 συμμετέχοντες)</h3>
+    <p>Τέσσερις δοκιμαστές εκτέλεσαν αντιπροσωπευτικά σενάρια μονού και πολλαπλών στόχων, καθώς και σενάρια σφάλματος (εκτός ορίων, απώλεια αισθητήρα, χαμηλή στάθμη δεξαμενής, αποτυχία βαλβίδας) με εναλλασσόμενη σειρά εναλλακτικών:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Εναλλακτική</th>
+          <th class="center">Χρόνος (1 στόχος)</th>
+          <th class="center">Χρόνος (πολλαπλοί)</th>
+          <th class="center">Επιτυχία</th>
+          <th>Κύρια Ευρήματα / Δυσκολίες</th>
+          <th class="center">Προτίμηση</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Α1</strong> (Κυκλικός Ρυθμιστής)</td><td class="center"><strong>19 s</strong></td><td class="center">68 s</td><td class="center">100%</td><td>Άμεση για 1 χώρο, χρονοβόρα σε 3+ χώρους (διαδοχικά modals).</td><td class="center">1 / 4</td></tr>
+        <tr><td><strong>Α2</strong> (Συγκεντρωτικός Πίνακας)</td><td class="center">22 s</td><td class="center"><strong>31 s</strong></td><td class="center">100%</td><td>−54% χρόνος σε μαζικές ρυθμίσεις · προτάθηκε drill-down προς Α1.</td><td class="center"><strong>3 / 4</strong></td></tr>
+        <tr><td><strong>Β1</strong> (Όγκος L &amp; Δεξαμενή)</td><td class="center">34 s</td><td class="center">74 s</td><td class="center">100%</td><td>3/4 δυσκολεύτηκαν στον υπολογισμό L→% &amp; έλλειψη αθροιστικής δέσμευσης.</td><td class="center">1 / 4</td></tr>
+        <tr><td><strong>Β2</strong> (Στόχος % &amp; Timeline)</td><td class="center"><strong>21 s</strong></td><td class="center"><strong>38 s</strong></td><td class="center">100%</td><td>0 επικαλύψεις, άμεση κατανόηση στόχου % → αυτόματα L.</td><td class="center"><strong>3 / 4</strong></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Επιλεγμένος Αναθεωρημένος Σχεδιασμός:</strong>
+      <ul>
+        <li><strong>Λειτουργία Α (Υβριδική Α2 + Α1):</strong> Ο <strong>Συγκεντρωτικός Πίνακας (Α2)</strong> ως κύρια οθόνη εποπτείας, μαζικής ρύθμισης και απομόνωσης βλάβης αισθητήρα, με άμεση εστίαση στον <strong>Κυκλικό Ρυθμιστή (Α1)</strong> για αναλυτικό έλεγχο μεμονωμένου χώρου.</li>
+        <li><strong>Λειτουργία Β (Β2 εμπλουτισμένη με Β1):</strong> Ο <strong>Στόχος Υγρασίας (%) &amp; Sol Timeline (Β2)</strong> ως κύρια ροή (ελαχιστοποιεί και τα δύο χάσματα Norman), με προαιρετική χειροκίνητη παράκαμψη όγκου (L) από τη Β1.</li>
+      </ul>
+    </div>
+
+    <h2>5. Αποτύπωση Προόδου (v1 → v2) &amp; Ενημερωμένα Διαγράμματα HTA</h2>
+
+    <h3>5.1 Σύνοψη Εξέλιξης από Παρουσίαση 1 (`version-1`) σε Παρουσίαση 2 (`version-2`)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Περιοχή</th>
+          <th>Έκδοση <code>version-1</code></th>
+          <th>Έκδοση <code>version-2</code></th>
+          <th>Αιτιολόγηση</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Ειδοποιήσεις Σφάλματος</strong></td><td>Inline banner πάνω από το grid (jitter στο drag).</td><td>Αιωρούμενο <code>fixed</code> overlay + σταθερά <code>min-height</code>.</td><td>Εξάλειψη layout shift (0px) κατά το χειρισμό slider.</td></tr>
+        <tr><td><strong>Ρύθμιση Θερμοκρασίας</strong></td><td>Μόνο 1 χώρος (Α1) με modal.</td><td>Προσθήκη Α2 (Πίνακας 6 χώρων, ΣQ̇, inline confirm, batch undo).</td><td>−54% χρόνος σε πολλαπλούς χώρους &amp; ανθεκτικότητα σε βλάβη 1 αισθητήρα.</td></tr>
+        <tr><td><strong>Άρδευση Θερμοκηπίου</strong></td><td>Χειροκίνητα L χωρίς έλεγχο επικαλύψεων (Β1).</td><td>Προσθήκη Β2 (Στόχος % → αυτόματα L, Sol Timeline 4×5, αθροιστική μπάρα).</td><td>Μείωση Χάσματος Εκτέλεσης/Αξιολόγησης &amp; πρόληψη επικαλύψεων.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="page-break">5.2 Ενημερωμένο Διάγραμμα HTA — Λειτουργία Α (Αναθεωρημένη Ροή v2)</h3>
+    <div class="diagram-card">
+      <div class="diagram-legend">
+        <span class="legend-item"><i class="swatch swatch-goal"></i> Στόχος / Υποστόχοι</span>
+        <span class="legend-item"><i class="swatch swatch-user"></i> Ενέργειες Χρήστη <code>[Χρήστης]</code></span>
+        <span class="legend-item"><i class="swatch swatch-sys"></i> Έλεγχοι &amp; Αποκρίσεις Συστήματος <code>[Σύστημα]</code></span>
+      </div>
+      <div class="mermaid">
+flowchart LR
+    G0["0. Ρύθμιση θερμοκρασίας&lt;br/&gt;χώρων αποικίας&lt;br/&gt;(Αναθεωρημένος Στόχος v2)"]
+
+    G1["1. Εποπτεία αποικίας &amp;&lt;br/&gt;αισθητήρων"]
+    G1_1["1.1 [Σύστημα] Προβολή πίνακα 6 χώρων, Tεκτ &amp; συνολικού ΣQ̇"]
+    G1_2["1.2 [Σύστημα] Έλεγχος αισθητήρων &amp; απομόνωση κλειδωμένης γραμμής"]
+    G1_3["1.3 [Χρήστης] Αξιολόγηση κατάστασης (ή εστίαση Α1 για 1 χώρο)"]
+
+    G2["2. Ορισμός στόχων&lt;br/&gt;θερμοκρασίας"]
+    G2_1["2.1 [Χρήστης] Inline ρύθμιση 1+ χώρων (−/+, προφίλ) ή dial (Α1)"]
+    G2_2["2.2 [Σύστημα] Έλεγχος ασφαλών ορίων ανά γραμμή (0px layout shift)"]
+
+    G3["3. Αξιολόγηση συνολικής&lt;br/&gt;επίπτωσης"]
+    G3_1["3.1 [Σύστημα] Live υπολογισμός ΔQ̇, νέου ΣQ̇ &amp; αυτονομίας"]
+    G3_2["3.2 [Χρήστης] Έλεγχος κόστους (Συνέχεια / Διόρθωση / Επαναφορά)"]
+
+    G4["4. Ενσωματωμένη&lt;br/&gt;επιβεβαίωση (Inline)"]
+    G4_1["4.1 [Χρήστης] Επιλογή «Έλεγχος &amp; Επιβεβαίωση»"]
+    G4_2["4.2 [Σύστημα] Άνοιγμα inline σύνοψης δέσμης (χωρίς modal)"]
+    G4_3["4.3 [Χρήστης] Επιβεβαίωση &amp; Αποστολή Όλων ή Ακύρωση"]
+
+    G5["5. Παράλληλη εκτέλεση &amp;&lt;br/&gt;επαλήθευση"]
+    G5_1["5.1 [Σύστημα] Αποδοχή &amp; live inline πρόοδος ανά γραμμή"]
+    G5_2["5.2 [Σύστημα] Ολοκλήρωση, ενημέρωση ΣQ̇ &amp; αναίρεση δέσμης"]
+    G5_3["5.3 [Χρήστης] Επαλήθευση σταθεροποίησης ή αναίρεση"]
+
+    G0 --> G1 &amp; G2 &amp; G3 &amp; G4 &amp; G5
+    G1 --> G1_1 &amp; G1_2 &amp; G1_3
+    G2 --> G2_1 &amp; G2_2
+    G3 --> G3_1 &amp; G3_2
+    G4 --> G4_1 &amp; G4_2 &amp; G4_3
+    G5 --> G5_1 &amp; G5_2 &amp; G5_3
+
+    classDef goalNode fill:#5b21b6,stroke:#4c1d95,stroke-width:2px,color:#ffffff;
+    classDef userNode fill:#f3eeff,stroke:#7c3aed,stroke-width:2px,color:#1e1038;
+    classDef sysNode fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,stroke-dasharray: 5 3,color:#172554;
+
+    class G0,G1,G2,G3,G4,G5 goalNode;
+    class G1_3,G2_1,G3_2,G4_1,G4_3,G5_3 userNode;
+    class G1_1,G1_2,G2_2,G3_1,G4_2,G5_1,G5_2 sysNode;
+      </div>
+    </div>
+    <p><strong>Αναθεωρημένα Plans (Λειτουργία Α v2):</strong> Σχέδιο 0: <code>1 → 2 → 3 → 4 → 5</code> (με απομόνωση βλάβης 1 αισθητήρα στο <code>1.2</code>). Σχέδιο 2: βρόχος διόρθωσης <code>2.1 ↔ 2.2</code> έως 0 σφάλματα. Σχέδιο 4: inline επιβεβαίωση χωρίς modal. Σχέδιο 5: παράλληλη εκτέλεση δέσμης με επιλογή ολικής αναίρεσης.</p>
+
+    <h3 class="page-break">5.3 Ενημερωμένο Διάγραμμα HTA — Λειτουργία Β (Αναθεωρημένη Ροή v2)</h3>
+    <div class="diagram-card">
+      <div class="diagram-legend">
+        <span class="legend-item"><i class="swatch swatch-goal"></i> Στόχος / Υποστόχοι</span>
+        <span class="legend-item"><i class="swatch swatch-user"></i> Ενέργειες Χρήστη <code>[Χρήστης]</code></span>
+        <span class="legend-item"><i class="swatch swatch-sys"></i> Έλεγχοι &amp; Αποκρίσεις Συστήματος <code>[Σύστημα]</code></span>
+      </div>
+      <div class="mermaid">
+flowchart LR
+    B0["0. Προγραμματισμός άρδευσης&lt;br/&gt;θερμοκηπίου&lt;br/&gt;(Αναθεωρημένος Στόχος v2)"]
+
+    B1["1. Εποπτεία ζωνών &amp;&lt;br/&gt;προϋπολογισμού νερού"]
+    B1_1["1.1 [Σύστημα] Οριζόντια TANK-W1, δεσμευμένο Timeline &amp; όριο 200 L"]
+    B1_2["1.2 [Χρήστης] Επιλογή ζώνης &amp; αξιολόγηση υγρασίας (%)"]
+
+    B2["2. Στόχος υγρασίας &amp;&lt;br/&gt;αυτόματη δόση"]
+    B2_1["2.1 [Χρήστης] Ορισμός στόχου % (slider / Ιδανικός Στόχος)"]
+    B2_2["2.2 [Σύστημα] Αυτόματος όγκος Vάρδ (L) χωρίς διπλομέτρηση"]
+    B2_3["2.3 [Σύστημα] Έλεγχος αθροιστικής εφεδρείας &amp; πρόταση μέγιστου %"]
+
+    B3["3. Τοποθέτηση σε&lt;br/&gt;Sol Timeline"]
+    B3_1["3.1 [Σύστημα] Αποκλεισμός κατειλημμένων slots άλλων ζωνών"]
+    B3_2["3.2 [Χρήστης] Επιλογή ελεύθερου slot (Sol 08:00–21:00)"]
+    B3_3["3.3 [Σύστημα] Προεπισκόπηση προσχεδίου στη μπάρα δεξαμενής"]
+
+    B4["4. Ενσωματωμένη&lt;br/&gt;επιβεβαίωση"]
+    B4_1["4.1 [Σύστημα] Inline σύνοψη slot στο κάτω dock"]
+    B4_2["4.2 [Χρήστης] Επιβεβαίωση &amp; Τοποθέτηση (ή Ακύρωση)"]
+    B4_3["4.3 [Σύστημα] Καταχώριση block &amp; ενημέρωση δέσμευσης"]
+
+    B5["5. Προσομοίωση εκτέλεσης &amp;&lt;br/&gt;χειρισμός σφάλματος"]
+    B5_1["5.1 [Χρήστης] Εκκίνηση από το slot (▶ Εκτ.) ή ακύρωση (✕)"]
+    B5_2["5.2 [Σύστημα] Επανέλεγχος αποθέματος &amp; live ροή νερού"]
+    B5_3["5.3 [Σύστημα] Ενημέρωση στάθμης/υγρασίας (✓ ΟΚ ή διακοπή βαλβίδας)"]
+
+    B0 --> B1 &amp; B2 &amp; B3 &amp; B4 &amp; B5
+    B1 --> B1_1 &amp; B1_2
+    B2 --> B2_1 &amp; B2_2 &amp; B2_3
+    B3 --> B3_1 &amp; B3_2 &amp; B3_3
+    B4 --> B4_1 &amp; B4_2 &amp; B4_3
+    B5 --> B5_1 &amp; B5_2 &amp; B5_3
+
+    classDef goalNode fill:#5b21b6,stroke:#4c1d95,stroke-width:2px,color:#ffffff;
+    classDef userNode fill:#f3eeff,stroke:#7c3aed,stroke-width:2px,color:#1e1038;
+    classDef sysNode fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,stroke-dasharray: 5 3,color:#172554;
+
+    class B0,B1,B2,B3,B4,B5 goalNode;
+    class B1_2,B2_1,B3_2,B4_2,B5_1 userNode;
+    class B1_1,B2_2,B2_3,B3_1,B3_3,B4_1,B4_3,B5_2,B5_3 sysNode;
+      </div>
+    </div>
+    <p><strong>Αναθεωρημένα Plans (Λειτουργία Β v2):</strong> Σχέδιο 0: <code>1 → 2 → 3 → 4 → 5</code> (επανάληψη <code>1–4</code> για πολλαπλές ζώνες). Σχέδιο 2: έλεγχος αθροιστικής εφεδρείας <code>200 L</code> με πρόταση μέγιστου ασφαλούς %. Σχέδιο 3: επιλογή αποκλειστικά ελεύθερου slot (δομική πρόληψη επικαλύψεων). Σχέδιο 5: live εκτέλεση ή ασφαλής διακοπή σε σφάλμα βαλβίδας με επιλογή επανάληψης.</p>
+
+    <footer class="doc-footer">
+      <span>Smart Mars Colony — Εργασία 2 (Version 2)</span>
+      <span>Ομάδα: Λεωνίδας Γλυνός (Π23028) · 2026–2027</span>
+    </footer>
+  </article>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: true,
+        curve: 'basis',
+        nodeSpacing: 12,
+        rankSpacing: 32
+      },
+      themeVariables: {
+        fontFamily: 'Inter, Segoe UI, Roboto, sans-serif',
+        fontSize: '13px',
+        lineColor: '#6d28d9'
+      }
+    });
+    const statusEl = document.getElementById('render-status');
+    try {
+      await mermaid.run({ querySelector: '.mermaid' });
+      statusEl.textContent = '✓ Τα 2 ενημερωμένα διαγράμματα HTA αποδόθηκαν. Πατήστε «Εκτύπωση» (Γραφικά φόντου: ΟΝ, Κεφαλίδες/υποσέλιδα: OFF).';
+    } catch (err) {
+      statusEl.textContent = 'Σημείωση: Χρειάζεται σύνδεση στο internet για την απόδοση των διαγραμμάτων Mermaid.';
+      console.error(err);
+    }
+  </script>
+</body>
+</html>

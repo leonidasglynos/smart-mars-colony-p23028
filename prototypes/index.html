@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Mars Colony — Διαδραστικό Πρωτότυπο (Εργασία 1)</title>
+  <title>Smart Mars Colony — Διαδραστικό Πρωτότυπο (Version 2 · Εναλλακτικοί Σχεδιασμοί)</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -19,8 +19,8 @@
           </svg>
         </div>
         <div>
-          <h1>Smart Mars Colony</h1>
-          <p class="subtitle">Πίνακας Ελέγχου Αποικίας · Πρωτότυπο Εργασίας 1</p>
+          <h1>Smart Mars Colony <span class="version-badge">v2</span></h1>
+          <p class="subtitle">Πίνακας Ελέγχου Αποικίας · Version 2 (Εναλλακτικοί Σχεδιασμοί &amp; Norman)</p>
         </div>
       </div>
 
@@ -72,6 +72,24 @@
         <button type="button" class="btn btn-ghost btn-sm" id="alert-recovery-btn" hidden>Ενέργεια</button>
       </section>
 
+      <!-- Version 2 Alternative Switcher (Function A) -->
+      <div class="alt-switcher-bar" role="region" aria-label="Επιλογή εναλλακτικού σχεδιασμού ρύθμισης θερμοκρασίας">
+        <div class="alt-switcher-meta">
+          <span class="eyebrow">Σύγκριση Εναλλακτικών · Λειτουργία Α</span>
+          <span class="alt-desc" id="temp-alt-desc">Άμεσος χειρισμός ενός χώρου με κυκλικό slider &amp; διάλογο επιβεβαίωσης (v1).</span>
+        </div>
+        <div class="alt-toggle-group" role="tablist" aria-label="Εναλλακτικοί σχεδιασμοί θερμοκρασίας">
+          <button type="button" class="alt-btn is-active" id="btn-temp-alt1" role="tab" aria-selected="true" aria-controls="temp-view-alt1">
+            Εναλλακτική Α1 · Κυκλικός Ρυθμιστής
+          </button>
+          <button type="button" class="alt-btn" id="btn-temp-alt2" role="tab" aria-selected="false" aria-controls="temp-view-alt2">
+            Εναλλακτική Α2 · Συγκεντρωτικός Πίνακας
+          </button>
+        </div>
+      </div>
+
+      <!-- Alternative A1: Single-Room Direct Manipulation (v1) -->
+      <div id="temp-view-alt1">
       <!-- Two-Column Layout -->
       <div class="grid-two-col">
         <!-- LEFT COLUMN: Room Selection & Sensor Readings -->
@@ -343,6 +361,115 @@
           </section>
         </section>
       </div>
+      </div><!-- /#temp-view-alt1 -->
+
+      <!-- Alternative A2: Multi-Room Control Matrix (6 Rooms Simultaneous) -->
+      <section id="temp-view-alt2" class="matrix-view is-hidden" aria-label="Εναλλακτική Α2: Συγκεντρωτικός πίνακας ελέγχου θερμοκρασίας όλων των χώρων">
+        <!-- Colony Thermal Balance & External Telemetry Strip -->
+        <div class="matrix-summary-strip">
+          <div class="card matrix-kpi">
+            <div class="sensor-top">
+              <span class="eyebrow">Εξωτερική (Άρης · EXT-MET-A1)</span>
+              <span class="quality-badge quality-ok" id="m-out-quality">● Αξιόπιστη</span>
+            </div>
+            <div class="matrix-kpi-row">
+              <strong id="m-out-temp-c">-60.0 °C</strong>
+              <span class="metric-sub" id="m-out-temp-k">213.15 K</span>
+            </div>
+            <span class="matrix-kpi-note" id="m-out-meta">Sol 142 · 14:20 · ↘ Ήπια πτώση</span>
+          </div>
+
+          <div class="card matrix-kpi">
+            <span class="eyebrow">Συνολική Τρέχουσα Ισχύς (6 Χώροι)</span>
+            <div class="matrix-kpi-row">
+              <strong id="m-total-cur-w">29 972 W</strong>
+              <span class="chip" id="m-active-sensors">6/6 ενεργοί</span>
+            </div>
+            <span class="matrix-kpi-note">Άθροισμα ΣQ̇ = Σ U·A·(Tεντ − Tεκτ)</span>
+          </div>
+
+          <div class="card matrix-kpi is-highlight">
+            <div class="sensor-top">
+              <span class="eyebrow">Νέα Εκτιμώμενη Συνολική Ισχύς</span>
+              <span class="delta-badge neutral" id="m-total-delta-badge">0 W (0.0%)</span>
+            </div>
+            <div class="matrix-kpi-row">
+              <strong id="m-total-new-w">29 972 W</strong>
+            </div>
+            <span class="matrix-kpi-note" id="m-total-autonomy">Καμία μεταβολή στην αυτονομία αποικίας</span>
+          </div>
+        </div>
+
+        <!-- Multi-Room Control Table Card -->
+        <div class="card matrix-card">
+          <div class="card-head matrix-card-head">
+            <div>
+              <span class="eyebrow">Εναλλακτική Α2 · Έλεγχος Πολλαπλών Χώρων</span>
+              <h2>Συγκεντρωτικός Πίνακας Θερμοκρασιών</h2>
+            </div>
+            <div class="matrix-global-presets" role="group" aria-label="Μαζικά θερμικά προφίλ αποικίας">
+              <button type="button" class="chip-btn" id="m-preset-eco">Προφίλ Οικονομίας (Όλοι)</button>
+              <button type="button" class="chip-btn" id="m-preset-comfort">Κανονική Άνεση (Όλοι)</button>
+            </div>
+          </div>
+
+          <div class="matrix-table-wrap">
+            <table class="matrix-table" aria-label="Πίνακας θερμοκρασίας και ισχύος των 6 χώρων">
+              <thead>
+                <tr>
+                  <th>Χώρος &amp; Αισθητήρας</th>
+                  <th>Μετρούμενη (Tεντ)</th>
+                  <th>Ασφαλές Εύρος</th>
+                  <th>Επιθυμητή Ρύθμιση (Inline)</th>
+                  <th>Ισχύς Q̇ &amp; ΔQ̇</th>
+                  <th>Κατάσταση / Πρόοδος</th>
+                </tr>
+              </thead>
+              <tbody id="matrix-tbody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <details class="model-details matrix-model-details">
+            <summary>Συνολικό μαθηματικό μοντέλο &amp; παραδοχές πίνακα</summary>
+            <div class="model-content">
+              <p class="formula-line"><strong>Εξίσωση ανά χώρο i:</strong> <code>Q̇ᵢ = Uᵢ · Aᵢ · (Tεντ,ᵢ − Tεκτ)</code> &nbsp;|&nbsp; <strong>Σύνολο αποικίας:</strong> <code>ΣQ̇ = Σ Q̇ᵢ</code></p>
+              <p class="model-assumptions">
+                Κάθε γραμμή ελέγχεται ανεξάρτητα ως προς τα δικά της όρια ασφαλείας. Εάν ένας αισθητήρας παρουσιάσει απώλεια σήματος, κλειδώνει μόνο η συγκεκριμένη γραμμή χωρίς να αποκρύπτονται οι υπόλοιποι χώροι.
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <!-- Inline Confirmation & Action Dock (No Modal Popup) -->
+        <div class="card matrix-dock" id="matrix-dock" aria-live="polite">
+          <div class="matrix-dock-top">
+            <div class="matrix-dock-summary">
+              <span class="eyebrow">Ενσωματωμένη Επιβεβαίωση (Χωρίς Modal)</span>
+              <strong id="m-dock-status">Καμία εκκρεμής αλλαγή στους χώρους.</strong>
+            </div>
+            <div class="matrix-dock-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="m-btn-undo" hidden>Αναίρεση τελευταίας δέσμης</button>
+              <button type="button" class="btn btn-ghost" id="m-btn-reset" disabled>Επαναφορά Όλων</button>
+              <button type="button" class="btn btn-primary" id="m-btn-review" disabled>Έλεγχος &amp; Επιβεβαίωση</button>
+            </div>
+          </div>
+
+          <!-- Inline 2-Step Confirmation Drawer -->
+          <div class="matrix-inline-confirm is-hidden" id="m-inline-confirm">
+            <div class="inline-confirm-head">
+              <strong>Σύνοψη κρίσιμης εντολής πριν την αποστολή:</strong>
+              <span id="m-confirm-total-note"></span>
+            </div>
+            <ul class="inline-confirm-list" id="m-confirm-list"></ul>
+            <div class="inline-confirm-actions">
+              <button type="button" class="btn btn-ghost" id="m-btn-cancel-confirm">Ακύρωση</button>
+              <button type="button" class="btn btn-primary" id="m-btn-send-batch">Επιβεβαίωση &amp; Αποστολή Όλων</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- Discreet Fault Simulation Bar for Testing / Presentation -->
       <footer class="sim-bar" aria-label="Εργαλεία προσομοίωσης σφαλμάτων για επίδειξη">
@@ -378,6 +505,24 @@
         <button type="button" class="btn btn-ghost btn-sm" id="irr-alert-recovery-btn" hidden>Ενέργεια</button>
       </section>
 
+      <!-- Version 2 Alternative Switcher (Function B) -->
+      <div class="alt-switcher-bar" role="region" aria-label="Επιλογή εναλλακτικού σχεδιασμού προγραμματισμού άρδευσης">
+        <div class="alt-switcher-meta">
+          <span class="eyebrow">Σύγκριση Εναλλακτικών · Λειτουργία Β</span>
+          <span class="alt-desc" id="irr-alt-desc">Χειροκίνητη επιλογή όγκου (L) &amp; ώρας με οπτική δεξαμενή &amp; modal επιβεβαίωσης (v1).</span>
+        </div>
+        <div class="alt-toggle-group" role="tablist" aria-label="Εναλλακτικοί σχεδιασμοί άρδευσης">
+          <button type="button" class="alt-btn is-active" id="btn-irr-alt1" role="tab" aria-selected="true" aria-controls="irr-view-alt1">
+            Εναλλακτική Β1 · Όγκος (L) &amp; Δεξαμενή
+          </button>
+          <button type="button" class="alt-btn" id="btn-irr-alt2" role="tab" aria-selected="false" aria-controls="irr-view-alt2">
+            Εναλλακτική Β2 · Στόχος Υγρασίας (%) &amp; Timeline
+          </button>
+        </div>
+      </div>
+
+      <!-- Alternative B1: Volume-Based Parametric Panel (v1) -->
+      <div id="irr-view-alt1">
       <div class="grid-two-col">
         <!-- LEFT COLUMN: Greenhouse Zones & Visual Water Tank -->
         <section class="column-left" aria-label="Επιλογή ζώνης θερμοκηπίου και απόθεμα νερού">
@@ -626,6 +771,132 @@
           </section>
         </section>
       </div>
+      </div><!-- /#irr-view-alt1 -->
+
+      <!-- Alternative B2: Goal-Based Moisture Target (%) & Sol Timeline -->
+      <section id="irr-view-alt2" class="timeline-view is-hidden" aria-label="Εναλλακτική Β2: Προγραμματισμός άρδευσης βάσει στόχου υγρασίας και ημερήσιου χρονοδιαγράμματος">
+        <!-- Horizontal Water Tank & Cumulative Budget Bar -->
+        <div class="card tl-tank-card">
+          <div class="tl-tank-head">
+            <div>
+              <span class="eyebrow">Κεντρική Δεξαμενή TANK-W1 · Αθροιστικός Προϋπολογισμός Νερού</span>
+              <div class="tl-tank-numbers">
+                <strong id="tl-tank-cur">620 L</strong>
+                <span class="metric-sub" id="tl-tank-pct">62.0% · 0.62 m³</span>
+                <span class="chip" id="tl-tank-reserved-chip">Δεσμευμένο στο Timeline: 0 L</span>
+              </div>
+            </div>
+            <div class="tl-tank-right">
+              <span class="status-tag" id="tl-budget-tag">Επαρκές απόθεμα</span>
+              <span class="tl-margin-text" id="tl-margin-text">Διαθέσιμο πάνω από εφεδρεία (200 L): 420 L</span>
+            </div>
+          </div>
+
+          <div class="tl-hbar-track" aria-hidden="true">
+            <div class="tl-hbar-reserve-zone" style="width: 20%"></div>
+            <div class="tl-hbar-water" id="tl-hbar-water" style="width: 62%">
+              <div class="tl-hbar-committed" id="tl-hbar-committed" style="width: 0%"></div>
+              <div class="tl-hbar-draft" id="tl-hbar-draft" style="width: 0%"></div>
+              <div class="tl-hbar-flow is-hidden" id="tl-hbar-flow"></div>
+            </div>
+            <div class="tl-hbar-reserve-line" style="left: 20%">
+              <span>Όριο εφεδρείας 200 L</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Goal-Based Moisture Target Selector -->
+        <div class="card">
+          <div class="card-head matrix-card-head">
+            <div>
+              <span class="eyebrow">Βήμα 1 · Επιλογή Ζώνης &amp; Στόχου Υγρασίας (%)</span>
+              <h2>Αυτόματος Υπολογισμός Δόσης από Στόχο Υγρασίας</h2>
+            </div>
+            <button type="button" class="chip-btn" id="tl-btn-ideal">Ορισμός Ιδανικού Στόχου Ζώνης</button>
+          </div>
+
+          <div class="tl-zone-tabs" id="tl-zone-tabs" role="radiogroup" aria-label="Επιλογή ζώνης για στόχο υγρασίας">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="tl-goal-panel">
+            <div class="tl-goal-slider-col">
+              <div class="form-label-row">
+                <label for="tl-target-range" id="tl-target-label">Επιθυμητός στόχος υγρασίας υποστρώματος (%)</label>
+                <span class="form-hint" id="tl-ideal-hint">Ιδανικό εύρος: 45%–65%</span>
+              </div>
+              <div class="volume-control-row">
+                <input
+                  type="range"
+                  id="tl-target-range"
+                  class="purple-range"
+                  min="35"
+                  max="85"
+                  step="1"
+                  value="56"
+                  aria-label="Επιθυμητός στόχος υγρασίας σε ποσοστό"
+                />
+                <div class="input-unit-box">
+                  <input type="number" id="tl-target-input" min="20" max="95" step="1" value="56" aria-label="Ακριβής στόχος υγρασίας" />
+                  <span>%</span>
+                </div>
+              </div>
+              <p class="input-hint" id="tl-goal-formula">Τρέχουσα: 42.0% → Στόχος: 56.0% (+14.0%) ⇒ Αυτόματη εκτίμηση όγκου: 80 L</p>
+            </div>
+
+            <div class="tl-auto-volume-box">
+              <span class="impact-label">Αυτόματα υπολογισμένη δόση</span>
+              <strong class="tl-auto-vol" id="tl-auto-vol-l">80 L</strong>
+              <span class="impact-note" id="tl-auto-vol-note">V = (Mστόχος − Mτρέχ) / k (χωρίς διπλομέτρηση ανακύκλωσης)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Sol Timeline Grid (4 Zones x 5 Time Slots) -->
+        <div class="card">
+          <div class="card-head matrix-card-head">
+            <div>
+              <span class="eyebrow">Βήμα 2 · Τοποθέτηση σε Ημερήσιο Χρονοδιάγραμμα (Sol 142)</span>
+              <h2>Χρονοδιάγραμμα Άρδευσης (Sol Timeline)</h2>
+            </div>
+            <span class="chip" id="tl-slots-chip">Κάντε κλικ σε κενό slot για τοποθέτηση</span>
+          </div>
+
+          <div class="tl-grid-wrap">
+            <table class="tl-grid" aria-label="Ημερήσιο χρονοδιάγραμμα άρδευσης 4 ζωνών">
+              <thead>
+                <tr>
+                  <th>Ζώνη Θερμοκηπίου</th>
+                  <th>Sol 08:00</th>
+                  <th>Sol 12:00</th>
+                  <th>Sol 14:30</th>
+                  <th>Sol 18:00</th>
+                  <th>Sol 21:00</th>
+                </tr>
+              </thead>
+              <tbody id="tl-grid-body">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+          <p class="input-hint">Αποτροπή ταυτόχρονων επικαλύψεων: κάθε χρονικό slot εξυπηρετεί μία ζώνη τη φορά για σταθερή πίεση δικτύου.</p>
+        </div>
+
+        <!-- Inline Confirmation & Execution Dock (No Modal) -->
+        <div class="card matrix-dock" id="tl-confirm-dock" aria-live="polite">
+          <div class="matrix-dock-top">
+            <div class="matrix-dock-summary">
+              <span class="eyebrow">Βήμα 3 · Ενσωματωμένη Επιβεβαίωση &amp; Εκτέλεση (Χωρίς Modal)</span>
+              <strong id="tl-dock-summary">Επιλέξτε στόχο υγρασίας και κάντε κλικ σε ένα κενό slot στο χρονοδιάγραμμα.</strong>
+            </div>
+            <div class="matrix-dock-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="tl-btn-cancel-slot" hidden>Ακύρωση επιλογής</button>
+              <button type="button" class="btn btn-primary" id="tl-btn-confirm-slot" disabled>Επιβεβαίωση &amp; Τοποθέτηση στο Timeline</button>
+              <button type="button" class="btn btn-ghost" id="tl-btn-run-next" disabled>▶ Προσομοίωση Επόμενου Slot</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- Discreet Fault Simulation Bar for Function B -->
       <footer class="sim-bar" aria-label="Εργαλεία προσομοίωσης σφαλμάτων άρδευσης">
